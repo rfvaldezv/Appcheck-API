@@ -928,3 +928,26 @@ Sistema de control de asistencia (reloj checador) que usa el \*\*celular del emp
 - [ ] **Pruebas de campo** con el APK en celulares reales.
 - [ ] **Salir a vender** 🏎️💨
 
+
+## 🏆 HITO — Jerarquía Completa: Empresa → Sucursal → Kiosko (04/Dic/2026)
+
+**Estado:** 🟢 Jerarquía multi-nivel completa y funcional.
+
+### ✅ Lo que se logró
+- **Base de Datos:** Se agregó `SucursalId` a las tablas `PuntosLectura` y `Usuarios`.
+- **Backend:** El `KioskoController` ahora acepta `SucursalId` en el alta y edición. El `ListarKioskos` devuelve el `SucursalId` para que el frontend lo muestre.
+- **JWT:** Se agregó el claim `SucursalId` al token para que el SucursalAdmin pueda filtrar por su sucursal.
+- **Frontend:** El modal de alta/edición de kiosko tiene un dropdown de Sucursal. Al editar, la sucursal guardada se precarga correctamente.
+
+### 🐛 Bugs corregidos en esta sesión
+| # | Bug | Fix |
+|---|-----|-----|
+| 1 | `ListarKioskos` no devolvía `SucursalId` | Se agregó al `Select` del controlador |
+| 2 | El modal de edición no mostraba la sucursal guardada | Se corrigió la inicialización de `sucursalSeleccionada` |
+| 3 | El alta de kiosko no guardaba la sucursal | Se agregó `SucursalId` al DTO y a la lógica del `AltaDirectaKiosko` |
+
+### 🗺️ Roadmap post-jerarquía
+- [ ] **Dashboard por nivel:** Vendedor ve sus empresas, Empresa ve sus sucursales, SucursalAdmin ve sus kioskos.
+- [ ] **Filtros en reportes:** Agregar filtro por sucursal en todos los reportes.
+- [ ] **Pruebas de campo:** Instalar APK en celulares reales y hacer checadas con GPS.
+- [ ] **Salir a vender.**
