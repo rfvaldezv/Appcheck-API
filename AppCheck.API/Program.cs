@@ -45,9 +45,12 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAdminWeb", policy =>
     {
-        policy.WithOrigins("https://admin.appcheck.com.mx")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policy.WithOrigins(
+            "https://admin.appcheck.com.mx",
+            "https://app.appcheck.com.mx"  // 👈 AGREGAR LA PWA
+        )
+        .AllowAnyHeader()
+        .AllowAnyMethod();
     });
 });
 

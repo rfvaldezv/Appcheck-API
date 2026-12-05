@@ -11,4 +11,7 @@ public class Usuario
     public bool Activo { get; set; } = true;
 
     public Cuenta Cuenta { get; set; } = null!;
+
+    public Guid? SucursalId { get; set; }
+    public Sucursal? Sucursal { get; set; }
 }

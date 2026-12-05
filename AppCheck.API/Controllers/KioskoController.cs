@@ -229,6 +229,7 @@ public class KioskoController : ControllerBase
                 p.Tipo,
                 p.DeviceId,
                 p.EstadoLicencia,
+		p.SucursalId,  // 👈 Debe estar
                 p.FechaExpiracionLicencia,
                 p.UltimoHeartbeat
             })
@@ -300,6 +301,7 @@ public class KioskoController : ControllerBase
     {
         public string Nombre { get; set; } = string.Empty;
         public string Tipo { get; set; } = string.Empty;
+        public Guid? SucursalId { get; set; } // 👈 NUEVO
     }
 
     [HttpPut("{puntoLecturaId}")]
@@ -320,6 +322,7 @@ public class KioskoController : ControllerBase
 
         puntoLectura.Nombre = request.Nombre;
         puntoLectura.Tipo = request.Tipo;
+        puntoLectura.SucursalId = request.SucursalId; // 👈 NUEVO
         
         await _db.SaveChangesAsync();
 
@@ -366,6 +369,7 @@ public class KioskoController : ControllerBase
         public string Nombre { get; set; } = string.Empty;
         public string Tipo { get; set; } = "KioskoFijo";
         public string DeviceId { get; set; } = string.Empty;
+        public Guid? SucursalId { get; set; } // 👈 NUEVO
     }
 
     [HttpPost("alta-directa")]
@@ -395,6 +399,7 @@ public class KioskoController : ControllerBase
             Nombre = request.Nombre,
             Tipo = request.Tipo,
             DeviceId = request.DeviceId,
+            SucursalId = request.SucursalId, // 👈 NUEVO: Guardar la sucursal
             TokenHash = tokenHash,
             EstadoLicencia = "Activa",
             FechaExpiracionLicencia = DateTimeOffset.UtcNow.AddYears(1),
@@ -410,7 +415,8 @@ public class KioskoController : ControllerBase
             puntoLecturaId = puntoLectura.PuntoLecturaId,
             nombre = puntoLectura.Nombre,
             tipo = puntoLectura.Tipo,
-            tokenPuntoLectura = tokenPuntoLectura, // ⚠️ Solo se muestra una vez
+            sucursalId = puntoLectura.SucursalId, // 👈 NUEVO
+            tokenPuntoLectura = tokenPuntoLectura,
             advertencia = "Guarda este token en lugar seguro. No se volverá a mostrar."
         });
     }

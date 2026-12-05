@@ -896,3 +896,35 @@ Sistema de control de asistencia (reloj checador) que usa el \*\*celular del emp
   </system.webServer>
 </configuration>
 
+
+## 🏆 HITO FINAL — Sistema 100% Funcional y Refactorizado (24/Nov/2026)
+
+**Estado:** 🟢 MVP completo, probado en producción y listo para vender.
+
+### ✅ Lo que se logró
+- **Reconocimiento Facial Nivel Face ID:** Detector YOLO + promedio de 3 fotos (frontal, perfil izquierdo, perfil derecho) con embedding de 512D. Probado con `tieneRostro: true`.
+- **Acuse Legal:** El alta de empleado ahora devuelve el `acuseContenido` con el texto legal completo (Artículo 132, fracción XXXIV de la LFT).
+- **Refactorización Completa:** `dashboard_screen.dart` se redujo de ~3,000 líneas a ~1,200. Los modales y pantallas viven en:
+  - `widgets/empleado_modal.dart`
+  - `widgets/kiosko_modal.dart`
+  - `widgets/reportes_ui.dart`
+  - `widgets/empleados_ui.dart`
+- **Menú Móvil Sincronizado:** El `_buildDrawer()` ahora tiene todas las opciones (Sucursales, Turnos, Asistencia Diaria, Horas Extra, Retardos, Ausencias), igual que el `_buildSidebar()` de escritorio.
+- **API en Producción:** `https://api.appcheck.com.mx` con Self-Contained + OutOfProcess. Health check 200 OK.
+- **Modelos ONNX en la Publicación:** Los 4 modelos (`yolov5s-face.onnx`, `recognition_resnet27.onnx`, etc.) viajan dentro del ZIP y se copian automáticamente al VPS.
+
+### 🐛 Bugs corregidos en esta sesión
+| # | Bug | Fix |
+|---|-----|-----|
+| 1 | `recognition_resnet27.onnx` no se copiaba a la publicación | Se agregó al `.csproj` y se copia manualmente si es necesario |
+| 2 | Detector YOLO fallaba con `'images' is not in the metadata` | Se cambió el nombre de entrada a `"input"` (dinámico) |
+| 3 | Acuse legal aparecía vacío | Se agregó `acuseContenido` al `return Ok` del `AltaEmpleado` |
+| 4 | Menú móvil sin reportes nuevos | Se actualizó `_buildDrawer()` con todos los reportes |
+| 5 | `onPressed` duplicado en el modal de edición | Se eliminó la línea huérfana |
+
+### 🗺️ Roadmap post-MVP
+- [ ] **Geofence "Auditor"** (1 hora): Marcar checadas fuera de sucursal en reportes.
+- [ ] **Liveness** (anti-fraude): Detectar fotos impresas o videos.
+- [ ] **Pruebas de campo** con el APK en celulares reales.
+- [ ] **Salir a vender** 🏎️💨
+

@@ -27,6 +27,7 @@ public class JwtService
             new Claim("Nombre", usuario.Nombre),
             new Claim("Rol", usuario.Rol),
             new Claim("CuentaId", usuario.CuentaId.ToString()),
+            new Claim("SucursalId", usuario.SucursalId?.ToString() ?? ""), // 👈 NUEVO
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
@@ -41,3 +42,4 @@ public class JwtService
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }
+

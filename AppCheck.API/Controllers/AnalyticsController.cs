@@ -105,7 +105,7 @@ namespace AppCheck.API.Controllers
         }
 
         // =====================================================
-        // 2. ASISTENCIA POR PERIODO
+        // 2. ASISTENCIA POR PERIODO (con Geofence Auditor)
         // =====================================================
         [HttpGet("asistencia")]
         public async Task<IActionResult> AsistenciaPorPeriodo(
@@ -152,6 +152,7 @@ namespace AppCheck.API.Controllers
                     string? horaEntradaTurno = null;
                     string? horaEntradaReal = null;
                     int minutosRetardo = 0;
+                    bool fueraDeRango = false; // 👈 NUEVO
 
                     if (turnoAsignado != null && turnoAsignado.Turno != null)
                     {
@@ -171,6 +172,21 @@ namespace AppCheck.API.Controllers
                                 var tolerancia = TimeSpan.FromMinutes(reglaDia.ToleranciaMin);
                                 if (checada.TimestampServidor <= horaEsperada + tolerancia) estatus = "Puntual";
                                 else { estatus = "Retardo"; minutosRetardo = (int)(checada.TimestampServidor - horaEsperada).TotalMinutes; }
+
+                                // 👇 GEOFENCE AUDITOR: calcular si está fuera de rango (solo warning) 👇
+                                if (emp.SucursalId.HasValue && checada.Latitud.HasValue && checada.Longitud.HasValue)
+                                {
+                                    var sucursal = await _db.Sucursales.FindAsync(emp.SucursalId.Value);
+                                    if (sucursal?.Latitud.HasValue == true && sucursal?.Longitud.HasValue == true)
+                                    {
+					var distancia = CalcularDistanciaMetros(
+					    (double)checada.Latitud.Value, (double)checada.Longitud.Value,
+					    (double)sucursal.Latitud.Value, (double)sucursal.Longitud.Value
+					);
+                                        fueraDeRango = distancia > sucursal.RadioMetros;
+                                    }
+                                }
+                                // 👆 FIN DEL GEOFENCE AUDITOR 👆
                             }
                         }
                         else if (reglaDia != null && !reglaDia.EsLaborable) estatus = "Día Descanso";
@@ -190,7 +206,8 @@ namespace AppCheck.API.Controllers
                             horaEntradaTurno,
                             horaEntradaReal,
                             estatus,
-                            minutosRetardo
+                            minutosRetardo,
+                            fueraDeRango // 👈 NUEVO CAMPO
                         });
                     }
                 }
@@ -415,5 +432,20 @@ namespace AppCheck.API.Controllers
             return Ok(new { fechaInicio = inicio.ToString("yyyy-MM-dd"), fechaFin = fin.ToString("yyyy-MM-dd"),
                 resumen = new { totalAusencias = resultado.Count }, detalle = resultado });
         }
-    }
+
+        /// <summary>
+        /// Calcula la distancia en metros entre dos coordenadas usando la fórmula de Haversine.
+        /// </summary>
+        private double CalcularDistanciaMetros(double lat1, double lon1, double lat2, double lon2)
+        {
+            const double R = 6371000; // Radio de la Tierra en metros
+            var dLat = (lat2 - lat1) * Math.PI / 180;
+            var dLon = (lon2 - lon1) * Math.PI / 180;
+            var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                    Math.Cos(lat1 * Math.PI / 180) * Math.Cos(lat2 * Math.PI / 180) *
+                    Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+            var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+            return R * c;
+        }
+  }
 }

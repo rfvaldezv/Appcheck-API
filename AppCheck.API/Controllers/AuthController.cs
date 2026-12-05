@@ -50,7 +50,8 @@ public class AuthController : ControllerBase
                 usuario.Nombre,
                 usuario.Email,
                 usuario.Rol,
-                usuario.CuentaId
+                usuario.CuentaId,
+                usuario.SucursalId // 👈 NUEVO
             }
         });
     }

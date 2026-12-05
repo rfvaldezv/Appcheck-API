@@ -19,4 +19,7 @@ public class PuntoLectura
 
     public Cuenta Cuenta { get; set; } = null!;
     public ICollection<RegistroJornada> RegistrosJornada { get; set; } = new List<RegistroJornada>();
+
+    public Guid? SucursalId { get; set; }
+    public Sucursal? Sucursal { get; set; }
 }

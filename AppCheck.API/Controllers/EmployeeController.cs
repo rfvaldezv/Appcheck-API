@@ -247,7 +247,7 @@ public class EmployeeController : ControllerBase
         public string PinRespaldo { get; set; } = string.Empty;
         public string MetodoLecturaPreferido { get; set; } = "QR";
         public string Estado { get; set; } = "Activo";
-        public string? FotoBase64 { get; set; }
+        public List<string> FotosBase64 { get; set; } = new List<string>(); // 👈 CAMBIO: Lista de fotos
         public Guid? SucursalId { get; set; }
         public Guid? TurnoId { get; set; }
     }
@@ -287,11 +287,17 @@ public class EmployeeController : ControllerBase
             empleado.Estado = request.Estado;
             empleado.SucursalId = request.SucursalId;
 
-            if (!string.IsNullOrEmpty(request.FotoBase64))
+            if (request.FotosBase64 != null && request.FotosBase64.Count > 0)
             {
-                var embedding = _facialService.GenerarEmbedding(request.FotoBase64);
-                if (embedding.Length > 0) empleado.FaceTemplateHash = string.Join(",", embedding);
-                else return BadRequest(new { mensaje = "No se pudo detectar el rostro en la foto." });
+                var embedding = _facialService.GenerarEmbeddingPromediado(request.FotosBase64);
+                if (embedding.Length > 0)
+                {
+                    empleado.FaceTemplateHash = string.Join(",", embedding);
+                }
+            else
+                {
+                    return BadRequest(new { mensaje = "No se pudo detectar el rostro en las fotos enviadas." });
+                }
             }
 
             await _db.SaveChangesAsync();
