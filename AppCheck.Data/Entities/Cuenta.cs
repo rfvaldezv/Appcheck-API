@@ -18,4 +18,6 @@ public class Cuenta
     public ICollection<Usuario> Usuarios { get; set; } = new List<Usuario>();
     public ICollection<Empleado> Empleados { get; set; } = new List<Empleado>();
     public ICollection<PuntoLectura> PuntosLectura { get; set; } = new List<PuntoLectura>();
+
+    public bool EsHolding { get; set; } = false;
 }
