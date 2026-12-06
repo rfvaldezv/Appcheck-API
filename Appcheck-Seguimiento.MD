@@ -959,3 +959,31 @@ flutter run -d chrome --dart-define=API_URL=https://api.appcheck.com.mx
 # Kiosko Local (en emulador)
 Set-Location "C:\Aplica\Appcheck_Kiosko"
 flutter run -d emulator-5554 --dart-define=API_URL=https://api.appcheck.com.mx
+
+
+
+### Sesión 7 (06/Dic/2026) - Hito: CRUD Empresas + Fix Sucursales
+- [x] **Empresas:**
+  - Controller nuevo `EmpresaController` con `GET`, `POST`, `PUT`, `DELETE`.
+  - Filtro `Estado == "Activa"` en el GET (las inactivas ya no aparecen).
+  - `EsHolding = false` explícito en el alta.
+  - Pantalla `empresas_screen.dart` con alta/edición/eliminar y confirmación.
+  - Solo SuperAdmin puede eliminar; valida sucursales activas y usuarios.
+- [x] **Sucursales:**
+  - `GET /api/Sucursal` devuelve `CuentaId` (dropdown de Empresa precargado).
+  - `GET /api/Sucursal` acepta `?cuentaId=` para SuperAdmin (ve todas).
+  - `DELETE /api/Sucursal/{id}` ya no dice "no encontrada" para SuperAdmin.
+  - Dropdown de Empresa en el modal de alta/edición de sucursal.
+- [x] **Turnos:**
+  - `numeroChecadas` en alta/edición (API + Admin).
+  - Fix en `sucursales_turnos_screen.dart` que faltaba el parámetro.
+- [x] **Bugs corregidos:**
+  - `EmpresaController.cs` con llaves mal cerradas (no compilaba).
+  - `listarSucursales` ahora acepta `cuentaId` opcional.
+- [x] **Compilación:** `dotnet build` OK, `flutter analyze` OK (solo warnings de estilo).
+
+**Siguientes pasos:**
+1. Terminar CRUD de Días Feriados (controller + pantalla).
+2. Filtros de sucursal en reportes.
+3. Dashboard por nivel jerárquico.
+4. Geofence en checadas.

@@ -951,3 +951,30 @@ Sistema de control de asistencia (reloj checador) que usa el \*\*celular del emp
 - [ ] **Filtros en reportes:** Agregar filtro por sucursal en todos los reportes.
 - [ ] **Pruebas de campo:** Instalar APK en celulares reales y hacer checadas con GPS.
 - [ ] **Salir a vender.**
+
+
+## 🏆 HITO — CRUD Empresas + Fix Sucursales (06/Dic/2026)
+
+**Estado:** 🟢 Alta/edición/eliminación de Empresas y Sucursales funcionando end-to-end.
+
+### ✅ Lo que se logró
+- **Empresas:** Controller nuevo (`EmpresaController`) con CRUD completo: `GET`, `POST`, `PUT`, `DELETE`.
+- **Empresas:** Filtro `Estado == "Activa"` en `GET /api/empresa` (las eliminadas ya no aparecen).
+- **Empresas:** `EsHolding = false` explícito en el alta (antes dependía del default).
+- **Empresas:** Pantalla `empresas_screen.dart` en el Admin con alta/edición/eliminar y confirmación.
+- **Empresas:** Solo SuperAdmin puede eliminar; valida que no tenga sucursales activas ni usuarios.
+
+### 🐛 Bugs corregidos
+| # | Bug | Fix |
+|---|-----|-----|
+| 1 | `GET /api/Sucursal` no devolvía `CuentaId` → dropdown de Empresa vacío al editar | Se agregó `CuentaId` al `Select` |
+| 2 | `GET /api/Sucursal` filtraba por `CuentaId` del token → lista vacía para SuperAdmin | Se agregó `[FromQuery] cuentaId` + filtro por rol (SuperAdmin ve todas) |
+| 3 | `DELETE /api/Sucursal/{id}` decía "Sucursal no encontrada" para SuperAdmin | Se quitó el filtro de `CuentaId` para SuperAdmin/Vendedor |
+| 4 | No existía "Eliminar empresa" en Admin | Se agregó endpoint `DELETE` + botón en `empresas_screen.dart` |
+| 5 | `crearTurno` fallaba por `numeroChecadas` requerido | Se agregó el parámetro en `sucursales_turnos_screen.dart` |
+
+### 🗺️ Roadmap post-CRUD
+- [ ] **Días Feriados:** Terminar CRUD (controller + pantalla, ya hay base).
+- [ ] **Filtros de sucursal** en todos los reportes (Asistencia, Horas Extra, Retardos, Ausencias).
+- [ ] **Dashboard por nivel:** Vendedor → empresas, Empresa → sucursales, SucursalAdmin → kioskos.
+- [ ] **Geofence** en checadas (validar GPS dentro del radio de la sucursal).
