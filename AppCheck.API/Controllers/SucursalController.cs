@@ -16,25 +16,55 @@ namespace AppCheck.API.Controllers
         public SucursalController(AppCheckDbContext db) => _db = db;
 
         [HttpGet]
-        public async Task<IActionResult> Listar()
+        public async Task<IActionResult> Listar([FromQuery] Guid? cuentaId = null)
         {
             var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
+            var rol = User.FindFirst("Rol")?.Value?.Trim();
             if (string.IsNullOrEmpty(cuentaIdClaim)) return Unauthorized();
-            
-            var cuentaId = Guid.Parse(cuentaIdClaim);
-            var sucursales = await _db.Sucursales
-                .Where(s => s.CuentaId == cuentaId && s.Activa)
-                .Select(s => new { s.SucursalId, s.Nombre, s.Direccion, s.Latitud, s.Longitud, s.RadioMetros })
+
+            var cuentaToken = Guid.Parse(cuentaIdClaim);
+
+            IQueryable<Sucursal> q = _db.Sucursales.Where(s => s.Activa);
+
+            if (string.Equals(rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(rol, "Vendedor", StringComparison.OrdinalIgnoreCase))
+            {
+                if (cuentaId.HasValue) q = q.Where(s => s.CuentaId == cuentaId.Value);
+            }
+            else
+            {
+                q = q.Where(s => s.CuentaId == cuentaToken);
+            }
+
+            var sucursales = await q
+                .Select(s => new {
+                    s.SucursalId,
+                    s.CuentaId,        // 👈 FIX: ahora sí viene
+                    s.Nombre,
+                    s.Direccion,
+                    s.Latitud,
+                    s.Longitud,
+                    s.RadioMetros
+                })
                 .ToListAsync();
-                
+
             return Ok(sucursales);
         }
 
         [HttpPost]
         public async Task<IActionResult> Crear([FromBody] CrearSucursalRequest req)
         {
-            var cuentaId = Guid.Parse(User.FindFirst("CuentaId")?.Value!);
-            
+            var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
+            var rol = User.FindFirst("Rol")?.Value;
+
+            if (string.IsNullOrEmpty(cuentaIdClaim)) return Unauthorized();
+
+            Guid cuentaId;
+            if ((rol == "SuperAdmin" || rol == "Vendedor") && req.CuentaId.HasValue)
+                cuentaId = req.CuentaId.Value;
+            else
+                cuentaId = Guid.Parse(cuentaIdClaim);
+
             var nueva = new Sucursal
             {
                 SucursalId = Guid.NewGuid(),
@@ -54,16 +84,27 @@ namespace AppCheck.API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Editar(Guid id, [FromBody] CrearSucursalRequest req)
         {
-            var cuentaId = Guid.Parse(User.FindFirst("CuentaId")?.Value!);
-            var sucursal = await _db.Sucursales.FirstOrDefaultAsync(s => s.SucursalId == id && s.CuentaId == cuentaId);
+            var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
+            var rol = User.FindFirst("Rol")?.Value;
 
+            if (string.IsNullOrEmpty(cuentaIdClaim)) return Unauthorized();
+
+            var cuentaIdToken = Guid.Parse(cuentaIdClaim);
+
+            var sucursal = await _db.Sucursales.FirstOrDefaultAsync(s => s.SucursalId == id);
             if (sucursal == null) return NotFound(new { mensaje = "Sucursal no encontrada." });
+
+            if (rol != "SuperAdmin" && rol != "Vendedor" && sucursal.CuentaId != cuentaIdToken)
+                return Unauthorized(new { mensaje = "No tienes permiso para editar esta sucursal." });
 
             sucursal.Nombre = req.Nombre;
             sucursal.Direccion = req.Direccion;
             sucursal.Latitud = req.Latitud;
             sucursal.Longitud = req.Longitud;
             sucursal.RadioMetros = req.RadioMetros;
+
+            if ((rol == "SuperAdmin" || rol == "Vendedor") && req.CuentaId.HasValue)
+                sucursal.CuentaId = req.CuentaId.Value;
 
             await _db.SaveChangesAsync();
             return Ok(new { mensaje = "Sucursal actualizada correctamente." });
@@ -72,17 +113,26 @@ namespace AppCheck.API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Eliminar(Guid id)
         {
-            var cuentaId = Guid.Parse(User.FindFirst("CuentaId")?.Value!);
-            var sucursal = await _db.Sucursales.FirstOrDefaultAsync(s => s.SucursalId == id && s.CuentaId == cuentaId);
+            var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
+            var rol = User.FindFirst("Rol")?.Value?.Trim();
+            if (string.IsNullOrEmpty(cuentaIdClaim)) return Unauthorized();
 
+            var cuentaToken = Guid.Parse(cuentaIdClaim);
+
+            var sucursal = await _db.Sucursales.FirstOrDefaultAsync(s => s.SucursalId == id);
             if (sucursal == null) return NotFound(new { mensaje = "Sucursal no encontrada." });
 
-            // 🛡️ Validar que no tenga empleados asignados
-            var tieneEmpleados = await _db.Empleados.AnyAsync(e => e.SucursalId == id && e.Estado == "Activo");
-            if (tieneEmpleados)
-                return BadRequest(new { mensaje = "No se puede eliminar la sucursal porque tiene empleados activos asignados." });
+            if (!string.Equals(rol, "SuperAdmin", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(rol, "Vendedor", StringComparison.OrdinalIgnoreCase) &&
+                sucursal.CuentaId != cuentaToken)
+            {
+                return Unauthorized(new { mensaje = "No tienes permiso para eliminar esta sucursal." });
+            }
 
-            // Borrado lógico (o físico, según prefieras. Aquí usamos lógico)
+            var tieneEmpleados = await _db.Empleados.AnyAsync(e => e.SucursalId == id);
+            if (tieneEmpleados)
+                return BadRequest(new { mensaje = "No se puede eliminar la sucursal porque tiene empleados asignados." });
+
             sucursal.Activa = false;
             await _db.SaveChangesAsync();
 
