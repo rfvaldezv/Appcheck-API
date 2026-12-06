@@ -24,6 +24,7 @@ public class AppCheckDbContext : DbContext
     public DbSet<Turno> Turnos { get; set; }
     public DbSet<TurnoDetalle> TurnoDetalles { get; set; }
     public DbSet<EmpleadoTurno> EmpleadoTurnos { get; set; }
+    public DbSet<DiaFeriado> DiasFeriados { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
