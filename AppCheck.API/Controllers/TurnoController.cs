@@ -64,12 +64,15 @@ namespace AppCheck.API.Controllers
                 CuentaId = cuentaId,
                 Nombre = req.Nombre,
                 ColorHex = req.ColorHex,
+                NumeroChecadas = req.NumeroChecadas, // 👈 NUEVO
                 Detalles = req.Detalles.Select(d => new TurnoDetalle
                 {
                     TurnoDetalleId = Guid.NewGuid(),
                     DiaSemana = d.DiaSemana,
                     HoraEntrada = d.HoraEntrada,
                     HoraSalida = d.HoraSalida,
+                    HoraComida = d.HoraComida,     // 👈 NUEVO
+                    HoraRegreso = d.HoraRegreso,   // 👈 NUEVO
                     ToleranciaMin = d.ToleranciaMin,
                     EsLaborable = d.EsLaborable
                 }).ToList()
@@ -80,49 +83,51 @@ namespace AppCheck.API.Controllers
             return Ok(new { mensaje = "Turno creado", turnoId = nuevoTurno.TurnoId });
         }
 
-	[HttpPut("{id}")]
-	public async Task<IActionResult> Editar(Guid id, [FromBody] CrearTurnoRequest req)
-	{
-	    var cuentaId = Guid.Parse(User.FindFirst("CuentaId")?.Value!);
-    
-	    // 1. Buscar el turno SIN incluir los detalles (para evitar tracking innecesario)
-	    var turno = await _db.Turnos
-        	.FirstOrDefaultAsync(t => t.TurnoId == id && t.CuentaId == cuentaId);
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Editar(Guid id, [FromBody] CrearTurnoRequest req)
+        {
+            var cuentaId = Guid.Parse(User.FindFirst("CuentaId")?.Value!);
+            
+            // 1. Buscar el turno SIN incluir los detalles
+            var turno = await _db.Turnos
+                .FirstOrDefaultAsync(t => t.TurnoId == id && t.CuentaId == cuentaId);
 
-	    if (turno == null) return NotFound(new { mensaje = "Turno no encontrado." });
+            if (turno == null) return NotFound(new { mensaje = "Turno no encontrado." });
 
-	    // 2. Actualizar solo las propiedades escalares del turno
-	    turno.Nombre = req.Nombre;
-	    turno.ColorHex = req.ColorHex;
+            // 2. Actualizar solo las propiedades escalares del turno
+            turno.Nombre = req.Nombre;
+            turno.ColorHex = req.ColorHex;
+            turno.NumeroChecadas = req.NumeroChecadas; // 👈 NUEVO
 
-	    // 3. BORRAR los detalles viejos DIRECTAMENTE en la BD (sin cargarlos en memoria)
-	    //    Esto evita que el Change Tracker de EF se confunda.
-	    await _db.TurnoDetalles
-	        .Where(d => d.TurnoId == id)
-	        .ExecuteDeleteAsync();
-	
-	    // 4. Guardar el turno (con los detalles ya borrados) para "limpiar" el estado
-	    await _db.SaveChangesAsync();
-	
-	    // 5. Ahora crear los nuevos detalles como entidades completamente nuevas
-	    var nuevosDetalles = req.Detalles.Select(d => new TurnoDetalle
-	    {
-	        TurnoDetalleId = Guid.NewGuid(),
-	        TurnoId = id,
-	        DiaSemana = d.DiaSemana,
-	        HoraEntrada = d.HoraEntrada,
-	        HoraSalida = d.HoraSalida,
-	        ToleranciaMin = d.ToleranciaMin,
-	        EsLaborable = d.EsLaborable
-	    }).ToList();
-	
-	    _db.TurnoDetalles.AddRange(nuevosDetalles);
+            // 3. BORRAR los detalles viejos DIRECTAMENTE en la BD
+            await _db.TurnoDetalles
+                .Where(d => d.TurnoId == id)
+                .ExecuteDeleteAsync();
+            
+            // 4. Guardar el turno
+            await _db.SaveChangesAsync();
+            
+            // 5. Crear los nuevos detalles con los campos de comida/regreso
+            var nuevosDetalles = req.Detalles.Select(d => new TurnoDetalle
+            {
+                TurnoDetalleId = Guid.NewGuid(),
+                TurnoId = id,
+                DiaSemana = d.DiaSemana,
+                HoraEntrada = d.HoraEntrada,
+                HoraSalida = d.HoraSalida,
+                HoraComida = d.HoraComida,     // 👈 NUEVO
+                HoraRegreso = d.HoraRegreso,   // 👈 NUEVO
+                ToleranciaMin = d.ToleranciaMin,
+                EsLaborable = d.EsLaborable
+            }).ToList();
+            
+            _db.TurnoDetalles.AddRange(nuevosDetalles);
 
-	    // 6. Guardar los nuevos detalles
-	    await _db.SaveChangesAsync();
+            // 6. Guardar los nuevos detalles
+            await _db.SaveChangesAsync();
 
-	    return Ok(new { mensaje = "Turno actualizado correctamente." });
-	}
+            return Ok(new { mensaje = "Turno actualizado correctamente." });
+        }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Eliminar(Guid id)

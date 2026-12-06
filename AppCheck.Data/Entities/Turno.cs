@@ -21,5 +21,7 @@ namespace AppCheck.Data.Entities
 
         public Cuenta? Cuenta { get; set; }
         public ICollection<TurnoDetalle> Detalles { get; set; } = new List<TurnoDetalle>();
+
+	public int NumeroChecadas { get; set; } = 2; // 2 = Entrada/Salida, 4 = Entrada/Comida/Regreso/Salida
     }
 }

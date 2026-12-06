@@ -17,5 +17,7 @@ namespace AppCheck.Data.Entities
         public bool EsLaborable { get; set; } = true;
 
         public Turno? Turno { get; set; }
+	public TimeSpan? HoraComida { get; set; }
+	public TimeSpan? HoraRegreso { get; set; }
     }
 }
