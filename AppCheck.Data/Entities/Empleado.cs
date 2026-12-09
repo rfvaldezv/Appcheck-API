@@ -10,13 +10,21 @@ public class Empleado
     public string MetodoLecturaPreferido { get; set; } = "Mix";
     public string? FaceTemplateHash { get; set; }
     public string Estado { get; set; } = "Activo";
-    public bool PuedeUsarHuella { get; set; } = false;  // Admin decide
+    public bool PuedeUsarHuella { get; set; } = false;
 
-    // 👇 NUEVO: Relación con Sucursal 👇
+    public Guid? AreaId { get; set; }
+    public Guid? PuestoId { get; set; }
+    public Guid? SexoId { get; set; }
     public Guid? SucursalId { get; set; }
-    public Sucursal? Sucursal { get; set; }
 
+    public Sucursal? Sucursal { get; set; }
+    public Area? Area { get; set; }
+    public Puesto? Puesto { get; set; }
+    public Sexo? Sexo { get; set; }
     public Cuenta Cuenta { get; set; } = null!;
+
     public ICollection<RegistroJornada> RegistrosJornada { get; set; } = new List<RegistroJornada>();
     public ICollection<AcuerdoFirmado> AcuerdosFirmados { get; set; } = new List<AcuerdoFirmado>();
+    public ICollection<Vacacion> Vacaciones { get; set; } = new List<Vacacion>();
+    public ICollection<Incidencia> Incidencias { get; set; } = new List<Incidencia>();
 }

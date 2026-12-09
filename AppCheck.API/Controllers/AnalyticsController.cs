@@ -86,6 +86,22 @@ namespace AppCheck.API.Controllers
                 .GroupBy(r => r.MetodoUsado ?? "Manual")
                 .Select(g => new { metodo = g.Key, total = g.Count() }).ToList();
 
+            // 👇 Calcular KPIs adicionales de vacaciones y faltas justificadas 👇
+            var hoy = DateTime.UtcNow.Date;
+            var empleadosEnVacacionesHoy = await _db.Vacaciones
+                .Where(v => v.Estatus == "Aprobado" && v.FechaInicio.Date <= hoy && v.FechaFin.Date >= hoy)
+                .Where(v => rol != "SuperAdmin" ? v.Empleado.CuentaId == cuentaId : true)
+                .Select(v => v.EmpleadoId)
+                .Distinct()
+                .CountAsync();
+
+            var empleadosConFaltaJustificadaHoy = await _db.Incidencias
+                .Where(i => i.Fecha.Date == hoy && i.FaltaJustificadaId != null)
+                .Where(i => rol != "SuperAdmin" ? i.Empleado.CuentaId == cuentaId : true)
+                .Select(i => i.EmpleadoId)
+                .Distinct()
+                .CountAsync();
+
             return Ok(new
             {
                 periodo = new { inicio = inicio.ToString("yyyy-MM-dd"), fin = fin.ToString("yyyy-MM-dd") },
@@ -98,7 +114,9 @@ namespace AppCheck.API.Controllers
                     horasExtra = 0,
                     ausencias,
                     totalSucursales = await _db.Sucursales.CountAsync(s => s.Activa),
-                    totalKioskos = await _db.PuntosLectura.CountAsync(p => p.EstadoLicencia == "Activa")
+                    totalKioskos = await _db.PuntosLectura.CountAsync(p => p.EstadoLicencia == "Activa"),
+                    vacacionesHoy = empleadosEnVacacionesHoy,
+                    faltasJustificadasHoy = empleadosConFaltaJustificadaHoy
                 },
                 graficos = new { checadasPorDia, metodosUsados }
             });
@@ -164,18 +182,45 @@ namespace AppCheck.API.Controllers
                                 .Where(r => r.EmpleadoId == emp.EmpleadoId && r.TipoChecada == "Entrada" && r.TimestampServidor.Date == dia)
                                 .OrderBy(r => r.TimestampServidor).FirstOrDefaultAsync();
 
-                            if (checada == null) estatus = "Falta";
-                            else
-                            {
-                                horaEntradaReal = checada.TimestampServidor.ToString("HH:mm");
-                                var horaEsperada = dia.Add(reglaDia.HoraEntrada);
-                                var tolerancia = TimeSpan.FromMinutes(reglaDia.ToleranciaMin);
-                                if (checada.TimestampServidor <= horaEsperada + tolerancia) estatus = "Puntual";
-                                else { estatus = "Retardo"; minutosRetardo = (int)(checada.TimestampServidor - horaEsperada).TotalMinutes; }
+				if (checada == null)
+				{
+				    // 👇 Verificar si es vacación, falta justificada o falta injustificada 👇
+				    var esVacacion = await _db.Vacaciones.AnyAsync(v =>
+				        v.EmpleadoId == emp.EmpleadoId &&
+				        v.Estatus == "Aprobado" &&
+				        v.FechaInicio.Date <= dia && v.FechaFin.Date >= dia);
 
-                                // 👇 GEOFENCE AUDITOR: calcular si está fuera de rango (solo warning) 👇
-                                if (emp.SucursalId.HasValue && checada.Latitud.HasValue && checada.Longitud.HasValue)
-                                {
+				    if (esVacacion)
+				    {
+				        estatus = "Vacaciones";
+			    }
+			    else
+				    {
+				        var incidenciaJustificada = await _db.Incidencias
+				            .Include(i => i.FaltaJustificada)
+				            .FirstOrDefaultAsync(i => i.EmpleadoId == emp.EmpleadoId && i.Fecha.Date == dia && i.FaltaJustificadaId != null);
+				
+				        if (incidenciaJustificada != null)
+				        {
+				            estatus = "Falta Justificada";
+				        }
+				        else
+			        {
+				            estatus = "Falta";
+				        }
+				    }
+				}
+				else
+				{
+				    horaEntradaReal = checada.TimestampServidor.ToString("HH:mm");
+				    var horaEsperada = dia.Add(reglaDia.HoraEntrada);
+				    var tolerancia = TimeSpan.FromMinutes(reglaDia.ToleranciaMin);
+				    if (checada.TimestampServidor <= horaEsperada + tolerancia) estatus = "Puntual";
+				    else { estatus = "Retardo"; minutosRetardo = (int)(checada.TimestampServidor - horaEsperada).TotalMinutes; }
+
+				    // 👇 GEOFENCE AUDITOR 👇
+				    if (emp.SucursalId.HasValue && checada.Latitud.HasValue && checada.Longitud.HasValue)
+                                    {
                                     var sucursal = await _db.Sucursales.FindAsync(emp.SucursalId.Value);
                                     if (sucursal?.Latitud.HasValue == true && sucursal?.Longitud.HasValue == true)
                                     {
@@ -223,6 +268,8 @@ namespace AppCheck.API.Controllers
                     puntuales = resultado.Count(r => ((dynamic)r).estatus == "Puntual"),
                     retardos = resultado.Count(r => ((dynamic)r).estatus == "Retardo"),
                     faltas = resultado.Count(r => ((dynamic)r).estatus == "Falta"),
+                    faltasJustificadas = resultado.Count(r => ((dynamic)r).estatus == "Falta Justificada"),
+                    vacaciones = resultado.Count(r => ((dynamic)r).estatus == "Vacaciones"),
                 },
                 detalle = resultado
             });
@@ -401,10 +448,28 @@ namespace AppCheck.API.Controllers
             var empleados = await queryEmpleados.ToListAsync();
             var resultado = new List<object>();
 
+            // 👇 Cargar vacaciones e incidencias en un solo query por eficiencia 👇
+            var empleadosIds = empleados.Select(e => e.EmpleadoId).ToList();
+            var vacaciones = await _db.Vacaciones
+                .Where(v => empleadosIds.Contains(v.EmpleadoId) && v.Estatus == "Aprobado")
+                .ToListAsync();
+            var incidencias = await _db.Incidencias
+                .Include(i => i.FaltaJustificada)
+                .Where(i => empleadosIds.Contains(i.EmpleadoId))
+                .ToListAsync();
+            // 👇 Cargar días feriados del período 👇
+            var diasFeriados = await _db.DiasFeriados
+                .Where(d => d.CuentaId == cuentaIdToken && d.Activo && d.Fecha.Date >= inicio && d.Fecha.Date <= fin)
+                .Select(d => d.Fecha.Date)
+                .ToListAsync();
+
             for (var dia = inicio; dia <= fin; dia = dia.AddDays(1))
             {
                 int diaSemana = (int)dia.DayOfWeek;
                 if (diaSemana == 0) diaSemana = 7;
+
+                // 👇 Si es día feriado, se salta completo 👇
+                if (diasFeriados.Contains(dia)) continue;
 
                 foreach (var emp in empleados)
                 {
@@ -419,18 +484,92 @@ namespace AppCheck.API.Controllers
                         {
                             var tieneChecada = await _db.RegistrosJornada
                                 .AnyAsync(r => r.EmpleadoId == emp.EmpleadoId && r.TipoChecada == "Entrada" && r.TimestampServidor.Date == dia);
+
                             if (!tieneChecada)
                             {
-                                resultado.Add(new { fecha = dia.ToString("yyyy-MM-dd"), empleadoId = emp.EmpleadoId,
-                                    numeroEmpleado = emp.NumeroEmpleado, nombreCompleto = emp.NombreCompleto,
-                                    turnoNombre = turnoAsignado.Turno.Nombre, horaEntradaTurno = reglaDia.HoraEntrada.ToString(@"hh\:mm") });
+                                // 👇 Verificar si está en vacaciones ese día 👇
+                                var vacacion = vacaciones.FirstOrDefault(v =>
+                                    v.EmpleadoId == emp.EmpleadoId &&
+                                    v.FechaInicio.Date <= dia && v.FechaFin.Date >= dia);
+
+                                if (vacacion != null)
+                                {
+                                    resultado.Add(new
+                                    {
+                                        fecha = dia.ToString("yyyy-MM-dd"),
+                                        empleadoId = emp.EmpleadoId,
+                                        numeroEmpleado = emp.NumeroEmpleado,
+                                        nombreCompleto = emp.NombreCompleto,
+                                        turnoNombre = turnoAsignado.Turno.Nombre,
+                                        horaEntradaTurno = reglaDia.HoraEntrada.ToString(@"hh\:mm"),
+                                        tipoAusencia = "Vacaciones",
+                                        justificada = true,
+                                        detalle = $"Vacaciones del {vacacion.FechaInicio:dd/MM/yyyy} al {vacacion.FechaFin:dd/MM/yyyy}",
+                                        faltaJustificada = (string?)null
+                                    });
+                                    continue;
+                                }
+
+                                // 👇 Verificar si tiene una incidencia justificada ese día 👇
+                                var incidencia = incidencias.FirstOrDefault(i =>
+                                    i.EmpleadoId == emp.EmpleadoId &&
+                                    i.Fecha.Date == dia);
+
+                                if (incidencia != null && incidencia.FaltaJustificadaId.HasValue)
+                                {
+                                    resultado.Add(new
+                                    {
+                                        fecha = dia.ToString("yyyy-MM-dd"),
+                                        empleadoId = emp.EmpleadoId,
+                                        numeroEmpleado = emp.NumeroEmpleado,
+                                        nombreCompleto = emp.NombreCompleto,
+                                        turnoNombre = turnoAsignado.Turno.Nombre,
+                                        horaEntradaTurno = reglaDia.HoraEntrada.ToString(@"hh\:mm"),
+                                        tipoAusencia = "Falta Justificada",
+                                        justificada = true,
+                                        detalle = incidencia.Comentarios ?? incidencia.FaltaJustificada?.Nombre ?? "Sin detalle",
+                                        faltaJustificada = incidencia.FaltaJustificada?.Nombre
+                                    });
+                                    continue;
+                                }
+
+                                // 👇 Si no está justificada, es falta injustificada 👇
+                                resultado.Add(new
+                                {
+                                    fecha = dia.ToString("yyyy-MM-dd"),
+                                    empleadoId = emp.EmpleadoId,
+                                    numeroEmpleado = emp.NumeroEmpleado,
+                                    nombreCompleto = emp.NombreCompleto,
+                                    turnoNombre = turnoAsignado.Turno.Nombre,
+                                    horaEntradaTurno = reglaDia.HoraEntrada.ToString(@"hh\:mm"),
+                                    tipoAusencia = "Falta Injustificada",
+                                    justificada = false,
+                                    detalle = (string?)null,
+                                    faltaJustificada = (string?)null
+                                });
                             }
                         }
                     }
                 }
             }
-            return Ok(new { fechaInicio = inicio.ToString("yyyy-MM-dd"), fechaFin = fin.ToString("yyyy-MM-dd"),
-                resumen = new { totalAusencias = resultado.Count }, detalle = resultado });
+
+            // 👇 Resumen con desglose 👇
+            var totalAusencias = resultado.Count;
+            var justificadas = resultado.Count(r => ((dynamic)r).justificada == true);
+            var injustificadas = resultado.Count(r => ((dynamic)r).justificada == false);
+
+            return Ok(new
+            {
+                fechaInicio = inicio.ToString("yyyy-MM-dd"),
+                fechaFin = fin.ToString("yyyy-MM-dd"),
+                resumen = new
+                {
+                    totalAusencias,
+                    justificadas,
+                    injustificadas
+                },
+                detalle = resultado
+            });
         }
 
         /// <summary>

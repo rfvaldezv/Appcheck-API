@@ -11,7 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. Configurar DbContext
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppCheckDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString)
+           .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
 
 // 2. Configurar JWT
 var jwtKey = builder.Configuration["Jwt:Key"]!;

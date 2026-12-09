@@ -34,6 +34,9 @@ public class EmployeeController : ControllerBase
         public string MetodoLecturaPreferido { get; set; } = "QR";
         public Guid? SucursalId { get; set; }
         public Guid? TurnoId { get; set; }
+        public Guid? AreaId { get; set; }
+        public Guid? PuestoId { get; set; }
+        public Guid? SexoId { get; set; }
         public List<string> FotosBase64 { get; set; } = new List<string>();
     }
 
@@ -87,17 +90,20 @@ public class EmployeeController : ControllerBase
         if (metodosConRostro.Contains(request.MetodoLecturaPreferido) && string.IsNullOrEmpty(faceEmbeddingStr))
             return BadRequest(new { mensaje = $"El método {request.MetodoLecturaPreferido} requiere al menos una foto." });
 
-        var nuevoEmpleado = new Empleado
-        {
-            CuentaId = cuentaId,
-            NumeroEmpleado = request.NumeroEmpleado,
-            NombreCompleto = request.NombreCompleto,
-            PinRespaldo = request.PinRespaldo,
-            MetodoLecturaPreferido = request.MetodoLecturaPreferido,
-            FaceTemplateHash = faceEmbeddingStr,
-            Estado = "Activo",
-            SucursalId = request.SucursalId
-        };
+	var nuevoEmpleado = new Empleado
+	{
+	    CuentaId = cuentaId,
+	    NumeroEmpleado = request.NumeroEmpleado,
+	    NombreCompleto = request.NombreCompleto,
+	    PinRespaldo = request.PinRespaldo,
+	    MetodoLecturaPreferido = request.MetodoLecturaPreferido,
+	    FaceTemplateHash = faceEmbeddingStr,
+	    Estado = "Activo",
+	    SucursalId = request.SucursalId,
+	    AreaId = request.AreaId,
+	    PuestoId = request.PuestoId,
+	    SexoId = request.SexoId
+	};
 
         try
         {
@@ -171,19 +177,28 @@ public class EmployeeController : ControllerBase
 
         if (rol != "SuperAdmin") query = query.Where(e => e.CuentaId == cuentaId);
 
-        var empleados = await query
-            .Select(e => new
-            {
-                e.EmpleadoId,
-                e.NumeroEmpleado,
-                e.NombreCompleto,
-                e.MetodoLecturaPreferido,
-                e.Estado,
-                Empresa = e.Cuenta.NombreComercial,
-                CuentaId = e.CuentaId,
-                TieneRostro = e.FaceTemplateHash != null
-            })
-            .ToListAsync();
+	var empleados = await query
+	   .Select(e => new
+	   {
+	       e.EmpleadoId,
+	       e.NumeroEmpleado,
+	       e.NombreCompleto,
+	        e.MetodoLecturaPreferido,
+	        e.Estado,
+	        Empresa = e.Cuenta.NombreComercial,
+	        CuentaId = e.CuentaId,
+	        TieneRostro = e.FaceTemplateHash != null,
+	        // Datos de catálogos
+	        AreaId = e.AreaId,
+	        Area = e.Area != null ? e.Area.Nombre : null,
+        	PuestoId = e.PuestoId,
+	        Puesto = e.Puesto != null ? e.Puesto.Nombre : null,
+	        SexoId = e.SexoId,
+	        Sexo = e.Sexo != null ? e.Sexo.Nombre : null,
+	        SucursalId = e.SucursalId,
+	        Sucursal = e.Sucursal != null ? e.Sucursal.Nombre : null
+	    })	
+	    .ToListAsync();
 
         return Ok(empleados);
     }
@@ -247,9 +262,12 @@ public class EmployeeController : ControllerBase
         public string PinRespaldo { get; set; } = string.Empty;
         public string MetodoLecturaPreferido { get; set; } = "QR";
         public string Estado { get; set; } = "Activo";
-        public List<string> FotosBase64 { get; set; } = new List<string>(); // 👈 CAMBIO: Lista de fotos
+        public List<string> FotosBase64 { get; set; } = new List<string>();
         public Guid? SucursalId { get; set; }
         public Guid? TurnoId { get; set; }
+        public Guid? AreaId { get; set; }
+        public Guid? PuestoId { get; set; }
+        public Guid? SexoId { get; set; }
     }
 
     [HttpPut("{empleadoId}")]
@@ -280,12 +298,15 @@ public class EmployeeController : ControllerBase
 
         try
         {
-            empleado.NumeroEmpleado = request.NumeroEmpleado;
-            empleado.NombreCompleto = request.NombreCompleto;
-            empleado.PinRespaldo = request.PinRespaldo;
-            empleado.MetodoLecturaPreferido = request.MetodoLecturaPreferido;
-            empleado.Estado = request.Estado;
-            empleado.SucursalId = request.SucursalId;
+	    empleado.NumeroEmpleado = request.NumeroEmpleado;
+	    empleado.NombreCompleto = request.NombreCompleto;
+	    empleado.PinRespaldo = request.PinRespaldo;
+	    empleado.MetodoLecturaPreferido = request.MetodoLecturaPreferido;
+	    empleado.Estado = request.Estado;
+	    empleado.SucursalId = request.SucursalId;
+	    empleado.AreaId = request.AreaId;
+	    empleado.PuestoId = request.PuestoId;
+	    empleado.SexoId = request.SexoId;
 
             if (request.FotosBase64 != null && request.FotosBase64.Count > 0)
             {

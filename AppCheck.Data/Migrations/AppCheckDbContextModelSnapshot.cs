@@ -45,6 +45,32 @@ namespace AppCheck.Data.Migrations
                     b.ToTable("AcuerdosFirmados");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Area", b =>
+                {
+                    b.Property<Guid>("AreaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("AreaId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.ToTable("Areas");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.BitacoraAuditoria", b =>
                 {
                     b.Property<Guid>("LogId")
@@ -69,6 +95,10 @@ namespace AppCheck.Data.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("LogId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.HasIndex("UsuarioId");
 
                     b.ToTable("BitacoraAuditoria");
                 });
@@ -161,6 +191,9 @@ namespace AppCheck.Data.Migrations
                     b.Property<Guid?>("CuentaPadreId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("EsHolding")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -202,10 +235,42 @@ namespace AppCheck.Data.Migrations
                     b.ToTable("Cuentas");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.DiaFeriado", b =>
+                {
+                    b.Property<Guid>("DiaFeriadoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("DiaFeriadoId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.ToTable("DiasFeriados");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.Empleado", b =>
                 {
                     b.Property<Guid>("EmpleadoId")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AreaId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("CuentaId")
@@ -241,11 +306,55 @@ namespace AppCheck.Data.Migrations
                     b.Property<bool>("PuedeUsarHuella")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("PuestoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SexoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SucursalId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("EmpleadoId");
+
+                    b.HasIndex("AreaId");
 
                     b.HasIndex("CuentaId");
 
+                    b.HasIndex("PuestoId");
+
+                    b.HasIndex("SexoId");
+
+                    b.HasIndex("SucursalId");
+
                     b.ToTable("Empleados");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.EmpleadoTurno", b =>
+                {
+                    b.Property<Guid>("EmpleadoTurnoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmpleadoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("FechaFin")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaInicio")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TurnoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("EmpleadoTurnoId");
+
+                    b.HasIndex("EmpleadoId");
+
+                    b.HasIndex("TurnoId");
+
+                    b.ToTable("EmpleadoTurnos");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Factura", b =>
@@ -304,6 +413,62 @@ namespace AppCheck.Data.Migrations
                     b.HasIndex("SuscripcionId");
 
                     b.ToTable("Facturas");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.FaltaJustificada", b =>
+                {
+                    b.Property<Guid>("FaltaJustificadaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("FaltaJustificadaId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.ToTable("FaltasJustificadas");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Incidencia", b =>
+                {
+                    b.Property<Guid>("IncidenciaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comentarios")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("EmpleadoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("FaltaJustificadaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("IncidenciaId");
+
+                    b.HasIndex("EmpleadoId");
+
+                    b.HasIndex("FaltaJustificadaId");
+
+                    b.ToTable("Incidencias");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Liquidacion", b =>
@@ -384,6 +549,32 @@ namespace AppCheck.Data.Migrations
                     b.ToTable("Planes");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Puesto", b =>
+                {
+                    b.Property<Guid>("PuestoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("PuestoId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.ToTable("Puestos");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.PuntoLectura", b =>
                 {
                     b.Property<Guid>("PuntoLecturaId")
@@ -418,6 +609,9 @@ namespace AppCheck.Data.Migrations
                     b.Property<int>("RadioMetros")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("SucursalId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Tipo")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -433,6 +627,8 @@ namespace AppCheck.Data.Migrations
                     b.HasKey("PuntoLecturaId");
 
                     b.HasIndex("CuentaId");
+
+                    b.HasIndex("SucursalId");
 
                     b.ToTable("PuntosLectura");
                 });
@@ -489,6 +685,61 @@ namespace AppCheck.Data.Migrations
                     b.ToTable("RegistrosJornada");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Sexo", b =>
+                {
+                    b.Property<Guid>("SexoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("SexoId");
+
+                    b.ToTable("Sexos");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Sucursal", b =>
+                {
+                    b.Property<Guid>("SucursalId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Direccion")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal?>("Latitud")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Longitud")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("RadioMetros")
+                        .HasColumnType("int");
+
+                    b.HasKey("SucursalId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.ToTable("Sucursales");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.Suscripcion", b =>
                 {
                     b.Property<Guid>("SuscripcionId")
@@ -518,6 +769,78 @@ namespace AppCheck.Data.Migrations
                     b.HasIndex("PlanId");
 
                     b.ToTable("Suscripciones");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Turno", b =>
+                {
+                    b.Property<Guid>("TurnoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ColorHex")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("NumeroChecadas")
+                        .HasColumnType("int");
+
+                    b.HasKey("TurnoId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.ToTable("Turnos");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.TurnoDetalle", b =>
+                {
+                    b.Property<Guid>("TurnoDetalleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DiaSemana")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("EsLaborable")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeSpan?>("HoraComida")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan>("HoraEntrada")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan?>("HoraRegreso")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan>("HoraSalida")
+                        .HasColumnType("time");
+
+                    b.Property<int>("ToleranciaMin")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TurnoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("TurnoDetalleId");
+
+                    b.HasIndex("TurnoId");
+
+                    b.ToTable("TurnoDetalle");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Usuario", b =>
@@ -551,6 +874,9 @@ namespace AppCheck.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<Guid?>("SucursalId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("UsuarioId");
 
                     b.HasIndex("CuentaId");
@@ -558,7 +884,41 @@ namespace AppCheck.Data.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("SucursalId");
+
                     b.ToTable("Usuarios");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Vacacion", b =>
+                {
+                    b.Property<Guid>("VacacionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DiasTotales")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("EmpleadoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Estatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("FechaFin")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("FechaInicio")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("VacacionId");
+
+                    b.HasIndex("EmpleadoId");
+
+                    b.ToTable("Vacaciones");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.AcuerdoFirmado", b =>
@@ -570,6 +930,34 @@ namespace AppCheck.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Empleado");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Area", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cuenta");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.BitacoraAuditoria", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppCheck.Data.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId");
+
+                    b.Navigation("Cuenta");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.CodigoActivacion", b =>
@@ -610,15 +998,69 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("CuentaPadre");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.DiaFeriado", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cuenta");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.Empleado", b =>
                 {
+                    b.HasOne("AppCheck.Data.Entities.Area", "Area")
+                        .WithMany("Empleados")
+                        .HasForeignKey("AreaId");
+
                     b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
                         .WithMany("Empleados")
                         .HasForeignKey("CuentaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("AppCheck.Data.Entities.Puesto", "Puesto")
+                        .WithMany("Empleados")
+                        .HasForeignKey("PuestoId");
+
+                    b.HasOne("AppCheck.Data.Entities.Sexo", "Sexo")
+                        .WithMany("Empleados")
+                        .HasForeignKey("SexoId");
+
+                    b.HasOne("AppCheck.Data.Entities.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalId");
+
+                    b.Navigation("Area");
+
                     b.Navigation("Cuenta");
+
+                    b.Navigation("Puesto");
+
+                    b.Navigation("Sexo");
+
+                    b.Navigation("Sucursal");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.EmpleadoTurno", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Empleado", "Empleado")
+                        .WithMany()
+                        .HasForeignKey("EmpleadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppCheck.Data.Entities.Turno", "Turno")
+                        .WithMany()
+                        .HasForeignKey("TurnoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Empleado");
+
+                    b.Navigation("Turno");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Factura", b =>
@@ -640,6 +1082,34 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("Suscripcion");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.FaltaJustificada", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cuenta");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Incidencia", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Empleado", "Empleado")
+                        .WithMany("Incidencias")
+                        .HasForeignKey("EmpleadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppCheck.Data.Entities.FaltaJustificada", "FaltaJustificada")
+                        .WithMany("Incidencias")
+                        .HasForeignKey("FaltaJustificadaId");
+
+                    b.Navigation("Empleado");
+
+                    b.Navigation("FaltaJustificada");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.Liquidacion", b =>
                 {
                     b.HasOne("AppCheck.Data.Entities.Usuario", "Vendedor")
@@ -651,6 +1121,17 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("Vendedor");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Puesto", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cuenta");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.PuntoLectura", b =>
                 {
                     b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
@@ -659,7 +1140,13 @@ namespace AppCheck.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("AppCheck.Data.Entities.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalId");
+
                     b.Navigation("Cuenta");
+
+                    b.Navigation("Sucursal");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.RegistroJornada", b =>
@@ -677,6 +1164,17 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("Empleado");
 
                     b.Navigation("PuntoLectura");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Sucursal", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cuenta");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Suscripcion", b =>
@@ -698,6 +1196,28 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("Plan");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Turno", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cuenta");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.TurnoDetalle", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Turno", "Turno")
+                        .WithMany("Detalles")
+                        .HasForeignKey("TurnoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Turno");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.Usuario", b =>
                 {
                     b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
@@ -706,7 +1226,29 @@ namespace AppCheck.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("AppCheck.Data.Entities.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalId");
+
                     b.Navigation("Cuenta");
+
+                    b.Navigation("Sucursal");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Vacacion", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Empleado", "Empleado")
+                        .WithMany("Vacaciones")
+                        .HasForeignKey("EmpleadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Empleado");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Area", b =>
+                {
+                    b.Navigation("Empleados");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Cuenta", b =>
@@ -724,7 +1266,16 @@ namespace AppCheck.Data.Migrations
                 {
                     b.Navigation("AcuerdosFirmados");
 
+                    b.Navigation("Incidencias");
+
                     b.Navigation("RegistrosJornada");
+
+                    b.Navigation("Vacaciones");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.FaltaJustificada", b =>
+                {
+                    b.Navigation("Incidencias");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Plan", b =>
@@ -732,9 +1283,24 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("Suscripciones");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Puesto", b =>
+                {
+                    b.Navigation("Empleados");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.PuntoLectura", b =>
                 {
                     b.Navigation("RegistrosJornada");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Sexo", b =>
+                {
+                    b.Navigation("Empleados");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Turno", b =>
+                {
+                    b.Navigation("Detalles");
                 });
 #pragma warning restore 612, 618
         }

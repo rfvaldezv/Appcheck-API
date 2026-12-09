@@ -10,6 +10,14 @@ public class AppCheckDbContext : DbContext
     public DbSet<Cuenta> Cuentas { get; set; }
     public DbSet<Usuario> Usuarios { get; set; }
     public DbSet<Empleado> Empleados { get; set; }
+    // Catálogos nuevos
+    public DbSet<Area> Areas { get; set; }
+    public DbSet<Puesto> Puestos { get; set; }
+    public DbSet<Sexo> Sexos { get; set; }
+    public DbSet<FaltaJustificada> FaltasJustificadas { get; set; }
+    // Transaccionales nuevas
+    public DbSet<Vacacion> Vacaciones { get; set; }
+    public DbSet<Incidencia> Incidencias { get; set; }
     public DbSet<PuntoLectura> PuntosLectura { get; set; }
     public DbSet<RegistroJornada> RegistrosJornada { get; set; }
     public DbSet<AcuerdoFirmado> AcuerdosFirmados { get; set; }
