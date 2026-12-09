@@ -177,28 +177,60 @@ public class EmployeeController : ControllerBase
 
         if (rol != "SuperAdmin") query = query.Where(e => e.CuentaId == cuentaId);
 
-	var empleados = await query
-	   .Select(e => new
-	   {
-	       e.EmpleadoId,
-	       e.NumeroEmpleado,
-	       e.NombreCompleto,
-	        e.MetodoLecturaPreferido,
-	        e.Estado,
-	        Empresa = e.Cuenta.NombreComercial,
-	        CuentaId = e.CuentaId,
-	        TieneRostro = e.FaceTemplateHash != null,
-	        // Datos de catálogos
-	        AreaId = e.AreaId,
-	        Area = e.Area != null ? e.Area.Nombre : null,
-        	PuestoId = e.PuestoId,
-	        Puesto = e.Puesto != null ? e.Puesto.Nombre : null,
-	        SexoId = e.SexoId,
-	        Sexo = e.Sexo != null ? e.Sexo.Nombre : null,
-	        SucursalId = e.SucursalId,
-	        Sucursal = e.Sucursal != null ? e.Sucursal.Nombre : null
-	    })	
-	    .ToListAsync();
+        // 1. Traer los datos base de los empleados
+        var empleadosBase = await query
+            .Select(e => new
+            {
+                e.EmpleadoId,
+                e.NumeroEmpleado,
+                e.NombreCompleto,
+                e.MetodoLecturaPreferido,
+                e.Estado,
+                Empresa = e.Cuenta.NombreComercial,
+                CuentaId = e.CuentaId,
+                TieneRostro = e.FaceTemplateHash != null,
+                AreaId = e.AreaId,
+                Area = e.Area != null ? e.Area.Nombre : null,
+                PuestoId = e.PuestoId,
+                Puesto = e.Puesto != null ? e.Puesto.Nombre : null,
+                SexoId = e.SexoId,
+                Sexo = e.Sexo != null ? e.Sexo.Nombre : null,
+                SucursalId = e.SucursalId,
+                Sucursal = e.Sucursal != null ? e.Sucursal.Nombre : null
+            })
+            .ToListAsync();
+
+        // 2. Traer los turnos activos de esos empleados
+        var empleadosIds = empleadosBase.Select(e => e.EmpleadoId).ToList();
+        var turnosActuales = await _db.EmpleadoTurnos
+            .Include(et => et.Turno)
+            .Where(et => empleadosIds.Contains(et.EmpleadoId) && et.FechaFin == null)
+            .ToDictionaryAsync(et => et.EmpleadoId, et => et);
+
+        // 3. Combinar los datos
+        var empleados = empleadosBase.Select(e => new
+        {
+            e.EmpleadoId,
+            e.NumeroEmpleado,
+            e.NombreCompleto,
+            e.MetodoLecturaPreferido,
+            e.Estado,
+            e.Empresa,
+            e.CuentaId,
+            e.TieneRostro,
+            e.AreaId,
+            e.Area,
+            e.PuestoId,
+            e.Puesto,
+            e.SexoId,
+            e.Sexo,
+            e.SucursalId,
+            e.Sucursal,
+            TurnoId = turnosActuales.ContainsKey(e.EmpleadoId) ? turnosActuales[e.EmpleadoId].TurnoId : (Guid?)null,
+            TurnoNombre = turnosActuales.ContainsKey(e.EmpleadoId) && turnosActuales[e.EmpleadoId].Turno != null 
+                          ? turnosActuales[e.EmpleadoId].Turno.Nombre 
+                          : null
+        }).ToList();
 
         return Ok(empleados);
     }
