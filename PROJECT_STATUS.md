@@ -1007,3 +1007,47 @@ Sistema de control de asistencia (reloj checador) que usa el \*\*celular del emp
 1.  **Turno en edición:** Que el backend devuelva `turnoId` en `GET /api/Employee` (usando la consulta de 2 pasos) y el frontend lo pinte en el dropdown.
 2.  **Módulo de Simulación de Checadas:** Endpoint `POST /api/Generador/GenerarChecadas` + pantalla en Flutter con filtros por empresa/sucursal/empleados y generación respetando turnos, días feriados, vacaciones y faltas justificadas.
 3.  **Localización en `vacaciones_incidencias_screen.dart`:** El `showDateRangePicker` ya está en español, pero verificar que el botón "Guardar" del modal de alta de incidencia también lo esté (el `showDatePicker` dentro del modal).
+
+
+## 📅 Actualización - Diciembre 2026 (Simulador y Correcciones)
+
+### ✅ Backend (AppCheck.API)
+- **Nuevo Controlador:** `GeneradorController` para la generación masiva de checadas (simulación).
+- **Lógica del Simulador:**
+  - Genera checadas de Entrada y Salida respetando los turnos.
+  - Considera la tolerancia del turno (para puntuales o retardos).
+  - Omite días feriados, vacaciones aprobadas e incidencias justificadas.
+  - Maneja turnos de 2 y 4 checadas (si el turno tiene `HoraRegreso`).
+  - Opción para generar retardos aleatorios y faltas aleatorias.
+- **EmployeeController:** El endpoint `GET /api/Employee` ahora devuelve el `turnoId` actual del empleado (consulta en 2 pasos para evitar errores de EF Core).
+
+### ✅ Admin (appcheck_Admin)
+- **Nueva Pantalla:** `simulador_checadas_screen.dart` con filtros por fechas, sucursal, empleados y opciones de simulación.
+- **Exportación PDF:** Agregada al reporte STPS (con soporte para fuentes en Flutter Web).
+- **Correcciones:**
+  - Navegación del menú lateral (Drawer y Sidebar) corregida para no dejar la pantalla en blanco.
+  - Dropdown de Turno en el modal de edición ahora preselecciona el turno actual.
+  - Menú reordenado: Vacaciones antes que Catálogos.
+  - Localización al español configurada (`flutter_localizations`).
+
+### ⏳ Pendientes para la próxima sesión
+1.  **Mejora en el PDF de STPS:** Mostrar el nombre de la Empresa y la Sucursal en lugar del UUID (el backend debe enviar los nombres).
+2.  **Revisión de reportes:** Validar que todos los reportes (Ausencias, Asistencia, Retardos, Horas Extra) muestren los nombres de sucursal/empresa correctamente.
+
+
+## 📅 Actualización Final - Diciembre 2026 (Cierre de Sesión)
+
+### ✅ Backend (AppCheck.API)
+- **Reportes STPS Mejorados:** El endpoint `GET /api/Checada/reporte` ahora devuelve el nombre de la Empresa, Sucursal y Punto de Lectura (en lugar de sus UUIDs) y ordena los registros por Empresa, Sucursal y Fecha.
+- **EmployeeController:** El endpoint `GET /api/Employee` devuelve el `turnoId` actual (consulta en 2 pasos) para que el dropdown de edición lo pinte correctamente.
+- **GeneradorController (Simulador):** Lógica robusta que respeta la tolerancia del turno, genera retardos aleatorios (si se pide), maneja turnos de 2 o 4 checadas (comida) y omite días feriados, vacaciones e incidencias justificadas.
+
+### ✅ Admin (appcheck_Admin)
+- **Exportación PDF STPS:** El reporte en PDF ahora se genera correctamente y agrupa los registros visualmente por **Empresa → Sucursal**, mostrando las checadas ordenadas cronológicamente.
+- **Navegación Corregida:** El menú lateral (tanto el Drawer móvil como el Sidebar de escritorio) ya no deja la pantalla en blanco al regresar de Catálogos, Vacaciones o Simulador.
+- **Edición de Empleados:** El dropdown de Turno ahora muestra el turno guardado al editar un empleado.
+- **Simulador de Checadas:** Pantalla completamente funcional con filtros de fecha, sucursal, selección de empleados y opciones de simulación (retardos/faltas).
+- **Localización:** Calendarios y botones (como "Guardar") configurados en español.
+
+### 🚀 Script de Publicación
+- Creado script `publicar_api.ps1` para compilar en Release, empaquetar los modelos ONNX y generar el ZIP de despliegue para IIS.

@@ -524,7 +524,9 @@ public class ChecadaController : ControllerBase
         }
 
         var registros = await query
-            .OrderBy(r => r.TimestampServidor)
+            .OrderBy(r => r.Empleado.Cuenta.NombreComercial) // Ordenar por Empresa
+            .ThenBy(r => r.Empleado.Sucursal != null ? r.Empleado.Sucursal.Nombre : "Sin Sucursal") // Luego por Sucursal
+            .ThenBy(r => r.TimestampServidor) // Luego por Fecha/Hora
             .Select(r => new
             {
                 r.RegistroId,
@@ -533,6 +535,8 @@ public class ChecadaController : ControllerBase
                 Empresa = r.Empleado.Cuenta.NombreComercial,
                 CuentaId = r.Empleado.CuentaId,
                 VendedorId = r.Empleado.Cuenta.VendedorId,
+                Sucursal = r.Empleado.Sucursal != null ? r.Empleado.Sucursal.Nombre : "Sin Sucursal",
+                PuntoLectura = r.PuntoLectura != null ? r.PuntoLectura.Nombre : "Manual",
                 r.TipoChecada,
                 r.TimestampServidor,
                 r.MetodoUsado,
