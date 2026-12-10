@@ -978,3 +978,32 @@ Sistema de control de asistencia (reloj checador) que usa el \*\*celular del emp
 - [ ] **Filtros de sucursal** en todos los reportes (Asistencia, Horas Extra, Retardos, Ausencias).
 - [ ] **Dashboard por nivel:** Vendedor → empresas, Empresa → sucursales, SucursalAdmin → kioskos.
 - [ ] **Geofence** en checadas (validar GPS dentro del radio de la sucursal).
+
+
+## 📅 Actualización - Diciembre 2026 (Sesión de Catálogos y Vacaciones)
+
+### ✅ Backend (AppCheck.API)
+- **Entidades nuevas:** `Area`, `Puesto`, `Sexo`, `FaltaJustificada`, `Vacacion`, `Incidencia`.
+- **Controladores nuevos:** `AreaController`, `PuestoController`, `SexoController`, `FaltaJustificadaController`, `VacacionController`, `IncidenciaController` (CRUD completo).
+- **EmployeeController:** Ahora acepta y devuelve `AreaId`, `PuestoId`, `SexoId`. Pendiente: devolver `TurnoId` actual en el `GET /api/Employee` (para que el dropdown de edición lo preseleccione).
+- **AnalyticsController:** El reporte de Ausencias ahora distingue entre Falta Injustificada, Falta Justificada y Vacaciones. El reporte de Asistencia Diaria también distingue estos estatus.
+- **Dashboard:** Nuevos KPIs `vacacionesHoy` y `faltasJustificadasHoy`.
+- **DbContext:** 6 nuevos `DbSet` registrados.
+- **Migraciones:** `InitialCreate_Full` (baseline) + `AddCatalogosVacacionesInicidencias` aplicadas.
+- **Program.cs:** `ConfigureWarnings` para ignorar `PendingModelChangesWarning` mientras se estabiliza el snapshot.
+
+### ✅ Admin (appcheck_Admin)
+- **Pantallas nuevas:**
+  - `catalogos_screen.dart` (4 tabs: Áreas, Puestos, Sexos, Faltas Justificadas).
+  - `vacaciones_incidencias_screen.dart` (2 tabs: Vacaciones, Incidencias).
+- **`empleado_modal.dart`:** 3 dropdowns nuevos (Área, Puesto, Sexo) en alta y edición. Pendiente: preseleccionar el Turno actual en edición (esperando el `turnoId` del backend).
+- **`api_service.dart`:** Métodos nuevos para catálogos, vacaciones e incidencias.
+- **`dashboard_screen.dart`:** Menú lateral actualizado con accesos a Catálogos y Vacaciones (reordenados). Navegación corregida (quitando `Navigator.pop` del Sidebar de escritorio).
+- **`asistencia_diaria_screen.dart`:** 6 KPIs y colores/íconos por estatus.
+- **`ausencias_screen.dart`:** Desglose de justificadas/injustificadas, filtros y exportación mejorada.
+- **`main.dart`:** Localización al español (`flutter_localizations`) configurada.
+
+### ⏳ Pendientes para la próxima sesión
+1.  **Turno en edición:** Que el backend devuelva `turnoId` en `GET /api/Employee` (usando la consulta de 2 pasos) y el frontend lo pinte en el dropdown.
+2.  **Módulo de Simulación de Checadas:** Endpoint `POST /api/Generador/GenerarChecadas` + pantalla en Flutter con filtros por empresa/sucursal/empleados y generación respetando turnos, días feriados, vacaciones y faltas justificadas.
+3.  **Localización en `vacaciones_incidencias_screen.dart`:** El `showDateRangePicker` ya está en español, pero verificar que el botón "Guardar" del modal de alta de incidencia también lo esté (el `showDatePicker` dentro del modal).

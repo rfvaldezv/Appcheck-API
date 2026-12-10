@@ -178,6 +178,7 @@ public class EmployeeController : ControllerBase
         if (rol != "SuperAdmin") query = query.Where(e => e.CuentaId == cuentaId);
 
         // 1. Traer los datos base de los empleados
+        // 1. Traer los datos base de los empleados
         var empleadosBase = await query
             .Select(e => new
             {
@@ -200,14 +201,17 @@ public class EmployeeController : ControllerBase
             })
             .ToListAsync();
 
-        // 2. Traer los turnos activos de esos empleados
+        // 2. Traer los turnos activos de esos empleados (consulta separada para evitar errores de LINQ)
         var empleadosIds = empleadosBase.Select(e => e.EmpleadoId).ToList();
-        var turnosActuales = await _db.EmpleadoTurnos
+        var turnosDict = await _db.EmpleadoTurnos
             .Include(et => et.Turno)
             .Where(et => empleadosIds.Contains(et.EmpleadoId) && et.FechaFin == null)
-            .ToDictionaryAsync(et => et.EmpleadoId, et => et);
+            .ToDictionaryAsync(
+                et => et.EmpleadoId,
+                et => new { et.TurnoId, TurnoNombre = et.Turno != null ? et.Turno.Nombre : null }
+            );
 
-        // 3. Combinar los datos
+        // 3. Combinar los datos (asignar turno si existe)
         var empleados = empleadosBase.Select(e => new
         {
             e.EmpleadoId,
@@ -226,10 +230,8 @@ public class EmployeeController : ControllerBase
             e.Sexo,
             e.SucursalId,
             e.Sucursal,
-            TurnoId = turnosActuales.ContainsKey(e.EmpleadoId) ? turnosActuales[e.EmpleadoId].TurnoId : (Guid?)null,
-            TurnoNombre = turnosActuales.ContainsKey(e.EmpleadoId) && turnosActuales[e.EmpleadoId].Turno != null 
-                          ? turnosActuales[e.EmpleadoId].Turno.Nombre 
-                          : null
+            TurnoId = turnosDict.ContainsKey(e.EmpleadoId) ? turnosDict[e.EmpleadoId].TurnoId : (Guid?)null,
+            TurnoNombre = turnosDict.ContainsKey(e.EmpleadoId) ? turnosDict[e.EmpleadoId].TurnoNombre : null
         }).ToList();
 
         return Ok(empleados);
