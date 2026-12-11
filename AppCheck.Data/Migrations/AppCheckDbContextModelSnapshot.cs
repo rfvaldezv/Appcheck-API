@@ -103,6 +103,49 @@ namespace AppCheck.Data.Migrations
                     b.ToTable("BitacoraAuditoria");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Cargo", b =>
+                {
+                    b.Property<Guid>("CargoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Concepto")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("FacturaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Facturado")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("FechaCargo")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("SuscripcionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("CargoId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.HasIndex("FacturaId");
+
+                    b.HasIndex("SuscripcionId");
+
+                    b.ToTable("Cargos");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.CodigoActivacion", b =>
                 {
                     b.Property<Guid>("CodigoId")
@@ -1088,6 +1131,31 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("Cuenta");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Cargo", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppCheck.Data.Entities.Factura", "Factura")
+                        .WithMany()
+                        .HasForeignKey("FacturaId");
+
+                    b.HasOne("AppCheck.Data.Entities.Suscripcion", "Suscripcion")
+                        .WithMany()
+                        .HasForeignKey("SuscripcionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cuenta");
+
+                    b.Navigation("Factura");
+
+                    b.Navigation("Suscripcion");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.CodigoActivacion", b =>

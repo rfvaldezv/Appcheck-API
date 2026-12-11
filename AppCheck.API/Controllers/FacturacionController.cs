@@ -3,330 +3,174 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using AppCheck.Data;
 using AppCheck.Data.Entities;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace AppCheck.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class FacturacionController : ControllerBase
 {
     private readonly AppCheckDbContext _db;
+    public FacturacionController(AppCheckDbContext db) => _db = db;
 
-    public FacturacionController(AppCheckDbContext db)
+    // =====================================================
+    // 1. CORTE MENSUAL (Genera los cargos)
+    // =====================================================
+    public class GenerarCorteRequest
     {
-        _db = db;
+        public string Periodo { get; set; } = string.Empty; // Ej. "2026-12"
     }
 
-    // =====================================================
-    // 1. LISTAR PLANES (público)
-    // =====================================================
-    [HttpGet("planes")]
-    [AllowAnonymous]
-    public async Task<IActionResult> ListarPlanes()
+    [HttpPost("corte")]
+    public async Task<IActionResult> GenerarCorte([FromBody] GenerarCorteRequest request)
     {
-        var planes = await _db.Planes
-            .Where(p => p.Activo)
-            .OrderBy(p => p.PrecioBase)
-            .Select(p => new
-            {
-                p.PlanId,
-                p.Nombre,
-                p.PrecioBase,
-                p.LimiteEmpleados,
-                p.LimiteKioskos
-            })
-            .ToListAsync();
-
-        return Ok(planes);
-    }
-
-    // =====================================================
-    // 2. OBTENER SUSCRIPCIÓN DE LA CUENTA (protegido)
-    // =====================================================
-    [HttpGet("mi-suscripcion")]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> MiSuscripcion()
-    {
-        var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
-        if (string.IsNullOrEmpty(cuentaIdClaim))
-            return Unauthorized();
-
-        var cuentaId = Guid.Parse(cuentaIdClaim);
-
-        var suscripcion = await _db.Suscripciones
-            .Include(s => s.Plan)
-            .Where(s => s.CuentaId == cuentaId && s.Estado == "Activa")
-            .Select(s => new
-            {
-                s.SuscripcionId,
-                s.FechaInicio,
-                s.Estado,
-                Plan = new
-                {
-                    s.Plan.PlanId,
-                    s.Plan.Nombre,
-                    s.Plan.PrecioBase,
-                    s.Plan.LimiteEmpleados,
-                    s.Plan.LimiteKioskos
-                }
-            })
-            .FirstOrDefaultAsync();
-
-        if (suscripcion == null)
-            return Ok(new { mensaje = "No tienes una suscripción activa.", suscripcion = (object?)null });
-
-        return Ok(suscripcion);
-    }
-
-    // =====================================================
-    // 3. ASIGNAR PLAN A CUENTA (solo SuperAdmin)
-    // =====================================================
-    public class AsignarPlanRequest
-    {
-        public Guid CuentaId { get; set; }
-        public Guid PlanId { get; set; }
-    }
-
-    [HttpPost("asignar-plan")]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> AsignarPlan([FromBody] AsignarPlanRequest request)
-    {
-        // Solo SuperAdmin puede hacer esto
         var rol = User.FindFirst("Rol")?.Value;
-        if (rol != "SuperAdmin")
-            return Forbid();
+        if (rol != "SuperAdmin") return Forbid("Solo el SuperAdmin puede ejecutar el corte.");
 
-        // Verificar que la cuenta y el plan existan
-        var cuenta = await _db.Cuentas.FindAsync(request.CuentaId);
-        if (cuenta == null)
-            return NotFound(new { mensaje = "Cuenta no encontrada." });
+        if (string.IsNullOrEmpty(request.Periodo))
+            return BadRequest(new { mensaje = "Debes indicar el período (ej. 2026-12)." });
 
-        var plan = await _db.Planes.FindAsync(request.PlanId);
-        if (plan == null)
-            return NotFound(new { mensaje = "Plan no encontrado." });
-
-        // Cancelar suscripciones anteriores
-        var anteriores = await _db.Suscripciones
-            .Where(s => s.CuentaId == request.CuentaId && s.Estado == "Activa")
+        // 1. Obtener todas las suscripciones activas
+        var suscripciones = await _db.Suscripciones
+            .Include(s => s.Detalles).ThenInclude(d => d.Concepto)
+            .Where(s => s.Estado == "Activa")
             .ToListAsync();
-        foreach (var ant in anteriores)
+
+        if (!suscripciones.Any())
+            return Ok(new { mensaje = "No hay suscripciones activas para procesar.", totalCargos = 0 });
+
+        var cargosGenerados = new List<Cargo>();
+        decimal totalFacturado = 0;
+
+        foreach (var sub in suscripciones)
         {
-            ant.Estado = "Cancelada";
-            ant.FechaFin = DateTimeOffset.UtcNow;
+            // Evitar duplicados en el mismo período
+            var yaExiste = await _db.Cargos.AnyAsync(c => c.SuscripcionId == sub.SuscripcionId && c.Periodo == request.Periodo);
+            if (yaExiste) continue;
+
+            foreach (var detalle in sub.Detalles)
+            {
+                var cargo = new Cargo
+                {
+                    CuentaId = sub.CuentaId,
+                    SuscripcionId = sub.SuscripcionId,
+                    Concepto = detalle.Concepto?.Nombre ?? "Concepto",
+                    Monto = detalle.Subtotal,
+                    FechaCargo = DateTimeOffset.UtcNow,
+                    Periodo = request.Periodo,
+                    Facturado = false
+                };
+                cargosGenerados.Add(cargo);
+                totalFacturado += cargo.Monto;
+            }
         }
 
-        // Crear nueva suscripción
-        var nuevaSuscripcion = new Suscripcion
+        if (cargosGenerados.Any())
         {
-            CuentaId = request.CuentaId,
-            PlanId = request.PlanId,
-            FechaInicio = DateTimeOffset.UtcNow,
-            Estado = "Activa"
-        };
-        _db.Suscripciones.Add(nuevaSuscripcion);
-        await _db.SaveChangesAsync();
+            _db.Cargos.AddRange(cargosGenerados);
+            await _db.SaveChangesAsync();
+        }
 
         return Ok(new
         {
-            mensaje = "Plan asignado correctamente.",
-            suscripcionId = nuevaSuscripcion.SuscripcionId,
-            plan = plan.Nombre
+            mensaje = $"Corte generado para {cargosGenerados.Count} conceptos.",
+            totalCargos = cargosGenerados.Count,
+            totalFacturado,
+            periodo = request.Periodo
         });
     }
 
     // =====================================================
-    // 4. LISTAR FACTURAS DE LA CUENTA (protegido)
+    // 2. LISTAR CARGOS GENERADOS
     // =====================================================
-    [HttpGet("facturas")]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> ListarFacturas()
+    [HttpGet("cargos")]
+    public async Task<IActionResult> ListarCargos([FromQuery] string? periodo = null)
     {
-        var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
-        if (string.IsNullOrEmpty(cuentaIdClaim))
-            return Unauthorized();
+        var rol = User.FindFirst("Rol")?.Value;
+        if (rol != "SuperAdmin") return Forbid("Solo el SuperAdmin puede ver los cargos.");
 
-        var cuentaId = Guid.Parse(cuentaIdClaim);
+        var query = _db.Cargos.Include(c => c.Cuenta).AsQueryable();
+        if (!string.IsNullOrEmpty(periodo)) query = query.Where(c => c.Periodo == periodo);
 
-        var facturas = await _db.Facturas
-            .Where(f => f.CuentaId == cuentaId)
-            .OrderByDescending(f => f.FechaEmision)
-            .Select(f => new
+        var cargos = await query
+            .OrderByDescending(c => c.FechaCargo)
+            .Select(c => new
             {
-                f.FacturaId,
-                f.PeriodoInicio,
-                f.PeriodoFin,
-                f.Subtotal,
-                f.IVA,
-                f.Total,
-                f.Estado,
-                f.FechaEmision,
-                f.FechaPago,
-                f.UUID_CFDI
+                c.CargoId,
+                c.Periodo,
+                c.Concepto,
+                c.Monto,
+                c.FechaCargo,
+                c.Facturado,
+                Cuenta = c.Cuenta.NombreComercial
             })
             .ToListAsync();
 
-        return Ok(facturas);
+        return Ok(cargos);
     }
 
     // =====================================================
-    // 5. GENERAR FACTURA DEL MES ACTUAL (protegido)
+    // 3. FACTURAR CARGOS (Genera la factura)
     // =====================================================
-    [HttpPost("facturas/generar")]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> GenerarFactura()
+    [HttpPost("facturar")]
+    public async Task<IActionResult> FacturarCargos([FromBody] FacturarRequest request)
     {
-        var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
-        if (string.IsNullOrEmpty(cuentaIdClaim))
-            return Unauthorized();
-
-        var cuentaId = Guid.Parse(cuentaIdClaim);
-
-        // 1. Obtener la suscripción activa
-        var suscripcion = await _db.Suscripciones
-            .Include(s => s.Plan)
-            .Where(s => s.CuentaId == cuentaId && s.Estado == "Activa")
-            .FirstOrDefaultAsync();
-
-        if (suscripcion == null)
-            return BadRequest(new { mensaje = "No tienes una suscripción activa." });
-
-        // 2. Verificar si ya existe factura para este mes
-        var inicioMes = new DateTimeOffset(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, TimeSpan.Zero);
-        var finMes = inicioMes.AddMonths(1);
-
-        var facturaExistente = await _db.Facturas
-            .AnyAsync(f => f.CuentaId == cuentaId && f.PeriodoInicio == inicioMes);
-
-        if (facturaExistente)
-            return BadRequest(new { mensaje = "Ya existe una factura para este mes." });
-
-        // 3. Calcular montos (basado en el plan)
-        var subtotal = suscripcion.Plan.PrecioBase;
-        var iva = subtotal * 0.16m; // IVA 16%
-        var total = subtotal + iva;
-
-        // 4. Crear la factura
-        var factura = new Factura
-        {
-            CuentaId = cuentaId,
-            SuscripcionId = suscripcion.SuscripcionId,
-            PeriodoInicio = inicioMes,
-            PeriodoFin = finMes,
-            Subtotal = subtotal,
-            IVA = iva,
-            Total = total,
-            Estado = "Emitida",
-            FechaEmision = DateTimeOffset.UtcNow
-        };
-
-        _db.Facturas.Add(factura);
-        await _db.SaveChangesAsync();
-
-        return Ok(new
-        {
-            mensaje = "Factura generada correctamente.",
-            facturaId = factura.FacturaId,
-            subtotal,
-            iva,
-            total,
-            periodo = $"{inicioMes:MMMM yyyy}"
-        });
-    }
-
-    // =====================================================
-    // 6. CALCULAR COMISIÓN DEL VENDEDOR (protegido)
-    // =====================================================
-    [HttpGet("comisiones")]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> MisComisiones()
-    {
-        var usuarioIdClaim = User.FindFirst("sub")?.Value;
         var rol = User.FindFirst("Rol")?.Value;
+        if (rol != "SuperAdmin") return Forbid("Solo el SuperAdmin puede facturar.");
 
-        if (string.IsNullOrEmpty(usuarioIdClaim))
-            return Unauthorized();
-
-        if (rol != "Vendedor")
-            return Forbid(); // Solo vendedores pueden ver sus comisiones
-
-        var vendedorId = Guid.Parse(usuarioIdClaim);
-
-        // Configuración de comisión del vendedor
-        var config = await _db.ConfiguracionesComision
-            .FirstOrDefaultAsync(c => c.VendedorId == vendedorId && c.VigenteHasta == null);
-
-        if (config == null)
-            return NotFound(new { mensaje = "No tienes configuración de comisiones." });
-
-        // Clientes del vendedor
-        var clientes = await _db.Cuentas
-            .Where(c => c.VendedorId == vendedorId)
-            .Select(c => c.CuentaId)
+        var cargos = await _db.Cargos
+            .Where(c => c.Periodo == request.Periodo && !c.Facturado)
             .ToListAsync();
 
-        // MRR de esos clientes (suma de suscripciones activas)
-        var mrr = await _db.Suscripciones
-            .Include(s => s.Plan)
-            .Where(s => clientes.Contains(s.CuentaId) && s.Estado == "Activa")
-            .SumAsync(s => s.Plan.PrecioBase);
+        if (!cargos.Any())
+            return Ok(new { mensaje = "No hay cargos pendientes de facturar en este período.", totalFacturado = 0 });
 
-        var comision = mrr * config.PorcentajeComisionRecurrente;
+        // Agrupar por Cuenta
+        var cargosPorCuenta = cargos.GroupBy(c => c.CuentaId);
 
-        return Ok(new
+        var facturasGeneradas = new List<Factura>();
+        decimal totalFacturado = 0;
+
+        foreach (var grupo in cargosPorCuenta)
         {
-            vendedorId,
-            clientesActivos = clientes.Count,
-            mrrCobrado = mrr,
-            porcentajeComision = config.PorcentajeComisionRecurrente,
-            comisionCalculada = comision,
-            sueldoBase = config.SueldoBaseMensual ?? 0,
-            totalEstimado = comision + (config.SueldoBaseMensual ?? 0)
-        });
-    }
+            var total = grupo.Sum(c => c.Monto);
+            var factura = new Factura
+            {
+                CuentaId = grupo.Key,
+                Subtotal = total,
+                IVA = total * 0.16m, // 16% IVA (ajustar según régimen)
+                Total = total * 1.16m,
+                Estado = "Emitida",
+                FechaEmision = DateTimeOffset.UtcNow,
+                PeriodoInicio = DateTimeOffset.Parse($"{request.Periodo}-01"),
+                PeriodoFin = DateTimeOffset.Parse($"{request.Periodo}-01").AddMonths(1).AddDays(-1)
+            };
+            facturasGeneradas.Add(factura);
+            totalFacturado += factura.Total;
 
-    // =====================================================
-    // 7. MARCAR FACTURA COMO PAGADA (protegido)
-    // =====================================================
-    [HttpPost("facturas/{facturaId}/pagar")]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> MarcarFacturaPagada(Guid facturaId)
-    {
-        var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
-        if (string.IsNullOrEmpty(cuentaIdClaim))
-            return Unauthorized();
+            // Marcar cargos como facturados
+            foreach (var cargo in grupo)
+            {
+                cargo.Facturado = true;
+                cargo.FacturaId = factura.FacturaId;
+            }
+        }
 
-        var cuentaId = Guid.Parse(cuentaIdClaim);
-
-        var factura = await _db.Facturas
-            .FirstOrDefaultAsync(f => f.FacturaId == facturaId && f.CuentaId == cuentaId);
-
-        if (factura == null)
-            return NotFound(new { mensaje = "Factura no encontrada." });
-
-        if (factura.Estado == "Pagada")
-            return BadRequest(new { mensaje = "La factura ya está pagada." });
-
-        factura.Estado = "Pagada";
-        factura.FechaPago = DateTimeOffset.UtcNow;
+        _db.Facturas.AddRange(facturasGeneradas);
         await _db.SaveChangesAsync();
 
-        return Ok(new { mensaje = "Factura marcada como pagada correctamente.", facturaId });
-    }
-
-    [HttpGet("test-auth")]
-    [AllowAnonymous]
-    public IActionResult TestAuth()
-    {
-        var isAuthenticated = User.Identity?.IsAuthenticated ?? false;
-        var claims = User.Claims.Select(c => new { c.Type, c.Value }).ToList();
-        var authHeader = Request.Headers["Authorization"].ToString();
-        
         return Ok(new
         {
-            isAuthenticated,
-            authHeader = string.IsNullOrEmpty(authHeader) ? "VACÍO" : authHeader.Substring(0, Math.Min(50, authHeader.Length)) + "...",
-            claims
+            mensaje = $"Se generaron {facturasGeneradas.Count} facturas.",
+            totalFacturas = facturasGeneradas.Count,
+            totalFacturado,
+            periodo = request.Periodo
         });
     }
+}
+
+public class FacturarRequest
+{
+    public string Periodo { get; set; } = string.Empty;
 }

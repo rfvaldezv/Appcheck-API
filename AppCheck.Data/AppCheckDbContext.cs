@@ -36,6 +36,7 @@ public class AppCheckDbContext : DbContext
     public DbSet<Concepto> Conceptos { get; set; }
     public DbSet<SuscripcionDetalle> SuscripcionDetalles { get; set; }
     public DbSet<Pago> Pagos { get; set; }
+    public DbSet<Cargo> Cargos { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

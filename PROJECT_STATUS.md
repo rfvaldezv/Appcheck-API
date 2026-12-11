@@ -1096,3 +1096,41 @@ Sistema de control de asistencia (reloj checador) que usa el \*\*celular del emp
     - Agregar la bandera `FacturacionPorSucursal`.
 4.  **Conectar `CuentaId` dinámicamente:**
     - En lugar de hardcodear el ID de AppCheck, leerlo del token/sesión del usuario logueado.
+
+
+## 📅 Actualización - Diciembre 2026 (Finanzas y Corte)
+
+### ✅ Backend (AppCheck.API)
+- **Nuevas Entidades de Finanzas:**
+  - `Concepto`: Catálogo de lo que se vende (ej. "Suscripción Base", "Simulador").
+  - `SuscripcionDetalle`: Relación de conceptos contratados por una suscripción.
+  - `Pago`: Registro de abonos de los clientes.
+  - `Cargo`: Registro de cargos mensuales generados por el corte.
+- **Nuevos Controladores:**
+  - `ConceptoController`: CRUD del catálogo de conceptos.
+  - `FinanzasController`: Endpoints para Suscripciones, Pagos y Features (add-ons).
+  - `FacturacionController`: Generación de corte mensual y facturación masiva.
+- **Validaciones de Negocio:**
+  - `EmployeeController` valida que la empresa no exceda el límite de empleados de su suscripción.
+  - `GeneradorController` valida que la empresa tenga el add-on del Simulador.
+  - `UsuarioController` ajustado para jerarquía de roles (SuperAdmin, TenantAdmin, SucursalAdmin, RH).
+
+### ✅ Admin (appcheck_Admin)
+- **Pantallas Nuevas de Finanzas:**
+  - `ConceptosScreen`: Catálogo independiente de conceptos.
+  - `SuscripcionesScreen`: Suscripción por empresa (selección de conceptos).
+  - `CuentaCorrienteScreen`: Registro de pagos y abonos.
+  - `CorteScreen`: Generación de cargos masivos y facturación.
+- **Empresas:**
+  - `EmpresasScreen` con campos fiscales (RFC, Razón Social, Régimen Fiscal, etc.).
+  - Switch de **Facturación por Sucursal**.
+- **Menú Lateral:**
+  - Reestructurado con acordeones (`ExpansionTile`).
+  - Agrupación: Configuración, Capital Humano, Operación, Reportes, Finanzas.
+  - El módulo de Simulador solo aparece si la empresa tiene el add-on.
+
+### ⏳ Pendientes para la próxima sesión
+1.  **Armado de Suscripciones:** Implementar el modal para seleccionar conceptos del catálogo y guardar la suscripción.
+2.  **Integración de CFDI:** Conectar con un PAC (Facturama, SW Sapien) para timbrar las facturas y enviarlas por correo.
+3.  **Generación de PDF/Excel del estado de cuenta:** Para enviar a los clientes.
+4.  **Conectar `CuentaId` dinámicamente:** Leer el ID de la empresa desde el token/sesión del usuario logueado (en lugar de hardcodearlo en el menú).
