@@ -23,8 +23,8 @@ namespace AppCheck.API.Controllers
             public Guid? CuentaId { get; set; }
             public Guid? SucursalId { get; set; }
             public List<Guid> EmpleadoIds { get; set; } = new();
-            public bool GenerarRetardos { get; set; } = false; // Si true, algunos llegan 5-15 min tarde
-            public bool GenerarFaltas { get; set; } = false;   // Si true, algunos no checan (solo se crean si no hay vacación/justificada)
+            public bool GenerarRetardos { get; set; } = false;
+            public bool GenerarFaltas { get; set; } = false;
         }
 
         [HttpPost("generar-checadas")]
@@ -32,8 +32,17 @@ namespace AppCheck.API.Controllers
         {
             var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
             if (string.IsNullOrEmpty(cuentaIdClaim)) return Unauthorized();
+            
             var cuentaId = Guid.Parse(cuentaIdClaim);
             var rol = User.FindFirst("Rol")?.Value;
+
+            // 👇 VALIDACIÓN DEL ADD-ON (SIMULADOR) 👇
+            var suscripcion = await _db.Suscripciones.FirstOrDefaultAsync(s => s.CuentaId == cuentaId && s.Estado == "Activa");
+            if (suscripcion == null || !suscripcion.TieneSimulador)
+            {
+                return StatusCode(403, new { mensaje = "No tienes acceso a este módulo. Contacta a ventas para contratar el Simulador de Checadas." });
+            }
+            // 👆 FIN DE LA VALIDACIÓN 👆
 
             // Validar fechas
             if (request.FechaFin < request.FechaInicio)
@@ -93,7 +102,6 @@ namespace AppCheck.API.Controllers
             // Iterar por cada empleado y cada día
             foreach (var emp in empleados)
             {
-                // Si no tiene turno, se omite
                 if (!turnosAsignados.ContainsKey(emp.EmpleadoId)) continue;
                 var turno = turnosAsignados[emp.EmpleadoId].Turno;
                 if (turno == null || turno.Detalles == null || !turno.Detalles.Any()) continue;
@@ -101,70 +109,38 @@ namespace AppCheck.API.Controllers
                 for (var dia = request.FechaInicio.Date; dia <= request.FechaFin.Date; dia = dia.AddDays(1))
                 {
                     // 1. Si es día feriado, se omite
-                    if (diasFeriados.Contains(dia))
-                    {
-                        totalDiasOmitidos++;
-                        continue;
-                    }
+                    if (diasFeriados.Contains(dia)) { totalDiasOmitidos++; continue; }
 
                     // 2. Si está en vacaciones aprobadas, se omite
-                    var enVacaciones = vacaciones.Any(v =>
-                        v.EmpleadoId == emp.EmpleadoId &&
-                        v.FechaInicio.Date <= dia &&
-                        v.FechaFin.Date >= dia);
-                    if (enVacaciones)
-                    {
-                        totalDiasOmitidos++;
-                        continue;
-                    }
+                    var enVacaciones = vacaciones.Any(v => v.EmpleadoId == emp.EmpleadoId && v.FechaInicio.Date <= dia && v.FechaFin.Date >= dia);
+                    if (enVacaciones) { totalDiasOmitidos++; continue; }
 
-                    // 3. Si tiene una incidencia justificada (permiso, falta justificada, etc.), se omite
-                    var tieneIncidencia = incidencias.Any(i =>
-                        i.EmpleadoId == emp.EmpleadoId &&
-                        i.Fecha.Date == dia &&
-                        i.FaltaJustificadaId.HasValue);
-                    if (tieneIncidencia)
-                    {
-                        totalDiasOmitidos++;
-                        continue;
-                    }
+                    // 3. Si tiene una incidencia justificada, se omite
+                    var tieneIncidencia = incidencias.Any(i => i.EmpleadoId == emp.EmpleadoId && i.Fecha.Date == dia && i.FaltaJustificadaId.HasValue);
+                    if (tieneIncidencia) { totalDiasOmitidos++; continue; }
 
-                    // 4. Ver si es día laborable (AQUÍ FALTABA ESTO)
+                    // 4. Ver si es día laborable
                     int diaSemana = (int)dia.DayOfWeek;
                     if (diaSemana == 0) diaSemana = 7;
                     var regla = turno.Detalles.FirstOrDefault(d => d.DiaSemana == diaSemana);
 
-                    if (regla == null || !regla.EsLaborable)
-                    {
-                        totalDiasOmitidos++;
-                        continue;
-                    }
+                    if (regla == null || !regla.EsLaborable) { totalDiasOmitidos++; continue; }
 
                     // 5. Si el cliente pidió "Generar Faltas", con un 10% de probabilidad no se crea checada
-                    if (request.GenerarFaltas && random.Next(0, 100) < 10)
-                    {
-                        totalDiasOmitidos++;
-                        continue;
-                    }
+                    if (request.GenerarFaltas && random.Next(0, 100) < 10) { totalDiasOmitidos++; continue; }
 
-                    // 👇 6. GENERAR CHECADAS 👇
+                    // 6. Generar checada de Entrada 1 (respetando tolerancia)
                     var toleranciaMin = regla.ToleranciaMin;
                     var horaEntradaTurno = dia.Add(regla.HoraEntrada);
                     var desfaseEntrada = 0;
 
-                    // Si se piden retardos, el 15% de las veces se pasa de la tolerancia
                     if (request.GenerarRetardos && random.Next(0, 100) < 15)
-                    {
-                        desfaseEntrada = random.Next(toleranciaMin + 1, toleranciaMin + 20); // Retardo
-                    }
+                        desfaseEntrada = random.Next(toleranciaMin + 1, toleranciaMin + 20);
                     else
-                    {
-                        desfaseEntrada = random.Next(0, Math.Max(1, toleranciaMin)); // Puntual
-                    }
+                        desfaseEntrada = random.Next(0, Math.Max(1, toleranciaMin));
 
                     var horaEntrada = horaEntradaTurno.AddMinutes(desfaseEntrada);
 
-                    // Hash de Entrada 1
                     var hashEntrada = Convert.ToHexString(SHA256.HashData(
                         Encoding.UTF8.GetBytes($"{emp.EmpleadoId}|Entrada|{new DateTimeOffset(horaEntrada, TimeSpan.Zero).ToUnixTimeSeconds()}|SIMULACION")
                     ));
@@ -185,10 +161,9 @@ namespace AppCheck.API.Controllers
                     });
                     totalRegistrosCreados++;
 
-                    // 7. Generar Salida 1 (si el turno tiene 4 checadas) o Salida Final (si tiene 2)
+                    // 7. Generar checada de Salida 1 (si el turno tiene 4 checadas) o Salida Final
                     if (regla.HoraRegreso.HasValue)
                     {
-                        // Turno de 4 checadas: Salida 1 (comida)
                         var horaSalida1 = dia.Add(regla.HoraComida ?? regla.HoraSalida).AddMinutes(random.Next(-5, 6));
                         var hashSalida1 = Convert.ToHexString(SHA256.HashData(
                             Encoding.UTF8.GetBytes($"{emp.EmpleadoId}|Salida|{new DateTimeOffset(horaSalida1, TimeSpan.Zero).ToUnixTimeSeconds()}|SIMULACION")
@@ -209,7 +184,6 @@ namespace AppCheck.API.Controllers
                         });
                         totalRegistrosCreados++;
 
-                        // Entrada 2 (regreso de comida)
                         var desfaseEntrada2 = random.Next(0, Math.Max(1, toleranciaMin));
                         var horaEntrada2 = dia.Add(regla.HoraRegreso.Value).AddMinutes(desfaseEntrada2);
                         var hashEntrada2 = Convert.ToHexString(SHA256.HashData(
@@ -234,11 +208,8 @@ namespace AppCheck.API.Controllers
 
                     // 8. Salida Final
                     var horaSalidaFinal = dia.Add(regla.HoraSalida).AddMinutes(random.Next(-5, 6));
-                    // Si hubo retardo en la entrada, se compensa en la salida
                     if (desfaseEntrada > toleranciaMin)
-                    {
                         horaSalidaFinal = horaSalidaFinal.AddMinutes(desfaseEntrada);
-                    }
 
                     var hashSalidaFinal = Convert.ToHexString(SHA256.HashData(
                         Encoding.UTF8.GetBytes($"{emp.EmpleadoId}|Salida|{new DateTimeOffset(horaSalidaFinal, TimeSpan.Zero).ToUnixTimeSeconds()}|SIMULACION")

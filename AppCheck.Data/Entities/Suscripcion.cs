@@ -11,4 +11,10 @@ public class Suscripcion
 
     public Cuenta Cuenta { get; set; } = null!;
     public Plan Plan { get; set; } = null!;
+
+    public int LimiteEmpleados { get; set; } = 0;
+    public int LimiteKioskos { get; set; } = 0;
+    public ICollection<SuscripcionDetalle> Detalles { get; set; } = new List<SuscripcionDetalle>();
+
+    public bool TieneSimulador { get; set; } = false; // Add-on vendido por separado
 }

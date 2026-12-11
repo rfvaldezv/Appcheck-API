@@ -15,6 +15,25 @@ namespace AppCheck.API.Controllers
         private readonly AppCheckDbContext _db;
         public SucursalController(AppCheckDbContext db) => _db = db;
 
+        // 👇 NUEVO DTO CON CAMPOS FISCALES 👇
+        public class SucursalConDatosFiscalesRequest
+        {
+            public string Nombre { get; set; } = string.Empty;
+            public string? Direccion { get; set; }
+            public decimal? Latitud { get; set; }
+            public decimal? Longitud { get; set; }
+            public int RadioMetros { get; set; } = 50;
+            public Guid? CuentaId { get; set; }
+            
+            public bool UsaDatosFiscalesDeEmpresa { get; set; } = true;
+            public string? RFC { get; set; }
+            public string? RazonSocial { get; set; }
+            public string? RegimenFiscal { get; set; }
+            public string? CodigoPostalFiscal { get; set; }
+            public string? DireccionFiscal { get; set; }
+            public string? CorreoFacturacion { get; set; }
+        }
+
         [HttpGet]
         public async Task<IActionResult> Listar([FromQuery] Guid? cuentaId = null)
         {
@@ -39,12 +58,20 @@ namespace AppCheck.API.Controllers
             var sucursales = await q
                 .Select(s => new {
                     s.SucursalId,
-                    s.CuentaId,        // 👈 FIX: ahora sí viene
+                    s.CuentaId,
                     s.Nombre,
                     s.Direccion,
                     s.Latitud,
                     s.Longitud,
-                    s.RadioMetros
+                    s.RadioMetros,
+                    // 👇 NUEVOS CAMPOS 👇
+                    s.UsaDatosFiscalesDeEmpresa,
+                    s.RFC,
+                    s.RazonSocial,
+                    s.RegimenFiscal,
+                    s.CodigoPostalFiscal,
+                    s.DireccionFiscal,
+                    s.CorreoFacturacion
                 })
                 .ToListAsync();
 
@@ -52,7 +79,7 @@ namespace AppCheck.API.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Crear([FromBody] CrearSucursalRequest req)
+        public async Task<IActionResult> Crear([FromBody] SucursalConDatosFiscalesRequest req)
         {
             var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
             var rol = User.FindFirst("Rol")?.Value;
@@ -73,7 +100,15 @@ namespace AppCheck.API.Controllers
                 Direccion = req.Direccion,
                 Latitud = req.Latitud,
                 Longitud = req.Longitud,
-                RadioMetros = req.RadioMetros
+                RadioMetros = req.RadioMetros,
+                // 👇 NUEVOS CAMPOS FISCALES 👇
+                UsaDatosFiscalesDeEmpresa = req.UsaDatosFiscalesDeEmpresa,
+                RFC = req.UsaDatosFiscalesDeEmpresa ? null : req.RFC,
+                RazonSocial = req.UsaDatosFiscalesDeEmpresa ? null : req.RazonSocial,
+                RegimenFiscal = req.UsaDatosFiscalesDeEmpresa ? null : req.RegimenFiscal,
+                CodigoPostalFiscal = req.UsaDatosFiscalesDeEmpresa ? null : req.CodigoPostalFiscal,
+                DireccionFiscal = req.UsaDatosFiscalesDeEmpresa ? null : req.DireccionFiscal,
+                CorreoFacturacion = req.UsaDatosFiscalesDeEmpresa ? null : req.CorreoFacturacion,
             };
 
             _db.Sucursales.Add(nueva);
@@ -82,7 +117,7 @@ namespace AppCheck.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> Editar(Guid id, [FromBody] CrearSucursalRequest req)
+        public async Task<IActionResult> Editar(Guid id, [FromBody] SucursalConDatosFiscalesRequest req)
         {
             var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
             var rol = User.FindFirst("Rol")?.Value;
@@ -102,6 +137,15 @@ namespace AppCheck.API.Controllers
             sucursal.Latitud = req.Latitud;
             sucursal.Longitud = req.Longitud;
             sucursal.RadioMetros = req.RadioMetros;
+
+            // 👇 NUEVOS CAMPOS FISCALES 👇
+            sucursal.UsaDatosFiscalesDeEmpresa = req.UsaDatosFiscalesDeEmpresa;
+            sucursal.RFC = req.UsaDatosFiscalesDeEmpresa ? null : req.RFC;
+            sucursal.RazonSocial = req.UsaDatosFiscalesDeEmpresa ? null : req.RazonSocial;
+            sucursal.RegimenFiscal = req.UsaDatosFiscalesDeEmpresa ? null : req.RegimenFiscal;
+            sucursal.CodigoPostalFiscal = req.UsaDatosFiscalesDeEmpresa ? null : req.CodigoPostalFiscal;
+            sucursal.DireccionFiscal = req.UsaDatosFiscalesDeEmpresa ? null : req.DireccionFiscal;
+            sucursal.CorreoFacturacion = req.UsaDatosFiscalesDeEmpresa ? null : req.CorreoFacturacion;
 
             if ((rol == "SuperAdmin" || rol == "Vendedor") && req.CuentaId.HasValue)
                 sucursal.CuentaId = req.CuentaId.Value;

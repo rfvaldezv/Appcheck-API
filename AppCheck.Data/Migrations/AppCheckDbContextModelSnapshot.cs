@@ -141,6 +141,41 @@ namespace AppCheck.Data.Migrations
                     b.ToTable("CodigosActivacion");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Concepto", b =>
+                {
+                    b.Property<Guid>("ConceptoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Descripcion")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("EsRecurrente")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("PrecioUnitario")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("ConceptoId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.ToTable("Conceptos");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.ConfiguracionComision", b =>
                 {
                     b.Property<Guid>("ConfiguracionId")
@@ -521,6 +556,46 @@ namespace AppCheck.Data.Migrations
                     b.ToTable("Liquidaciones");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Pago", b =>
+                {
+                    b.Property<Guid>("PagoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ComprobanteUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Conciliado")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CuentaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("FacturaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("FechaPago")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("MetodoPago")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Referencia")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("PagoId");
+
+                    b.HasIndex("CuentaId");
+
+                    b.HasIndex("FacturaId");
+
+                    b.ToTable("Pagos");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.Plan", b =>
                 {
                     b.Property<Guid>("PlanId")
@@ -709,12 +784,20 @@ namespace AppCheck.Data.Migrations
                     b.Property<bool>("Activa")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CodigoPostalFiscal")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CorreoFacturacion")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid>("CuentaId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Direccion")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DireccionFiscal")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTimeOffset>("FechaCreacion")
                         .HasColumnType("datetimeoffset");
@@ -727,11 +810,22 @@ namespace AppCheck.Data.Migrations
 
                     b.Property<string>("Nombre")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RFC")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("RadioMetros")
                         .HasColumnType("int");
+
+                    b.Property<string>("RazonSocial")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RegimenFiscal")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("UsaDatosFiscalesDeEmpresa")
+                        .HasColumnType("bit");
 
                     b.HasKey("SucursalId");
 
@@ -759,8 +853,17 @@ namespace AppCheck.Data.Migrations
                     b.Property<DateTimeOffset>("FechaInicio")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int>("LimiteEmpleados")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LimiteKioskos")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("PlanId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("TieneSimulador")
+                        .HasColumnType("bit");
 
                     b.HasKey("SuscripcionId");
 
@@ -769,6 +872,33 @@ namespace AppCheck.Data.Migrations
                     b.HasIndex("PlanId");
 
                     b.ToTable("Suscripciones");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.SuscripcionDetalle", b =>
+                {
+                    b.Property<Guid>("SuscripcionDetalleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ConceptoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("PrecioUnitario")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("SuscripcionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("SuscripcionDetalleId");
+
+                    b.HasIndex("ConceptoId");
+
+                    b.HasIndex("SuscripcionId");
+
+                    b.ToTable("SuscripcionDetalles");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Turno", b =>
@@ -977,6 +1107,17 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("PuntoLectura");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Concepto", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cuenta");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.ConfiguracionComision", b =>
                 {
                     b.HasOne("AppCheck.Data.Entities.Usuario", "Vendedor")
@@ -1121,6 +1262,23 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("Vendedor");
                 });
 
+            modelBuilder.Entity("AppCheck.Data.Entities.Pago", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
+                        .WithMany()
+                        .HasForeignKey("CuentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppCheck.Data.Entities.Factura", "Factura")
+                        .WithMany()
+                        .HasForeignKey("FacturaId");
+
+                    b.Navigation("Cuenta");
+
+                    b.Navigation("Factura");
+                });
+
             modelBuilder.Entity("AppCheck.Data.Entities.Puesto", b =>
                 {
                     b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
@@ -1194,6 +1352,25 @@ namespace AppCheck.Data.Migrations
                     b.Navigation("Cuenta");
 
                     b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.SuscripcionDetalle", b =>
+                {
+                    b.HasOne("AppCheck.Data.Entities.Concepto", "Concepto")
+                        .WithMany()
+                        .HasForeignKey("ConceptoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppCheck.Data.Entities.Suscripcion", "Suscripcion")
+                        .WithMany("Detalles")
+                        .HasForeignKey("SuscripcionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Concepto");
+
+                    b.Navigation("Suscripcion");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Turno", b =>
@@ -1296,6 +1473,11 @@ namespace AppCheck.Data.Migrations
             modelBuilder.Entity("AppCheck.Data.Entities.Sexo", b =>
                 {
                     b.Navigation("Empleados");
+                });
+
+            modelBuilder.Entity("AppCheck.Data.Entities.Suscripcion", b =>
+                {
+                    b.Navigation("Detalles");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Turno", b =>

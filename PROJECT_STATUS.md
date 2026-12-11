@@ -1051,3 +1051,48 @@ Sistema de control de asistencia (reloj checador) que usa el \*\*celular del emp
 
 ### 🚀 Script de Publicación
 - Creado script `publicar_api.ps1` para compilar en Release, empaquetar los modelos ONNX y generar el ZIP de despliegue para IIS.
+
+
+## 📅 Actualización - Diciembre 2026 (Finanzas, Roles y Add-ons)
+
+### ✅ Backend (AppCheck.API)
+- **Nuevas Entidades y Controladores de Finanzas:**
+  - `Concepto`: Catálogo de lo que se vende.
+  - `SuscripcionDetalle`: Relación de conceptos contratados.
+  - `Pago`: Registro de abonos.
+  - `FinanzasController`: Endpoints para Suscripciones, Pagos y Features.
+  - `ConceptoController`: CRUD de conceptos.
+- **Add-on del Simulador:**
+  - Campo `TieneSimulador` en `Suscripcion`.
+  - `GeneradorController` valida el add-on antes de generar checadas.
+  - Endpoint `GET /api/finanzas/features/{cuentaId}` para consultar add-ons desde el frontend.
+- **Límite de Empleados:**
+  - `EmployeeController` valida que la empresa no exceda el límite de su suscripción.
+- **Roles y Permisos:**
+  - `UsuarioController` ajustado para que `TenantAdmin` solo cree usuarios en su cuenta y `SuperAdmin` pueda crear el usuario master de cualquier empresa.
+  - `FinanzasController` protegido para que solo `SuperAdmin` acceda a información financiera.
+
+### ✅ Admin (appcheck_Admin)
+- **Pantallas Nuevas:**
+  - `FinanzasScreen`: 3 pestañas (Suscripción, Pagos, Conceptos) con CRUD básico.
+  - `UsuariosScreen`: CRUD de usuarios con selección de rol y sucursal.
+- **Menú Lateral (Sidebar y Drawer):**
+  - Reestructurado con acordeones (`ExpansionTile`).
+  - Agrupación: Configuración, Capital Humano, Operación, Reportes, Finanzas.
+  - El módulo de Simulador solo aparece si la empresa tiene el add-on (`_tieneSimulador`).
+- **Servicios:**
+  - `api_service.dart` con métodos para Finanzas, Features y Usuarios.
+
+### ⏳ Pendientes para la próxima sesión
+1.  **Terminar el módulo de Finanzas:**
+    - Pantalla para armar una Suscripción seleccionando conceptos.
+    - Pantalla de Cuenta Corriente (Cargos vs. Abonos).
+    - Módulo de Corte (emitir factura y enviar por correo).
+2.  **Refinar permisos de roles:**
+    - Ocultar Finanzas a `TenantAdmin` y `SucursalAdmin` en el menú.
+    - Ocultar botones de crear/editar en `UsuariosScreen` si el rol es `RH`.
+3.  **Datos Fiscales a nivel Empresa:**
+    - Mover los campos fiscales de Sucursal a Cuenta (Empresa).
+    - Agregar la bandera `FacturacionPorSucursal`.
+4.  **Conectar `CuentaId` dinámicamente:**
+    - En lugar de hardcodear el ID de AppCheck, leerlo del token/sesión del usuario logueado.

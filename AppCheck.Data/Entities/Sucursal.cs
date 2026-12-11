@@ -1,26 +1,25 @@
-using System;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+namespace AppCheck.Data.Entities;
 
-namespace AppCheck.Data.Entities
+public class Sucursal
 {
-    [Table("Sucursales")]
-    public class Sucursal
-    {
-        [Key]
-        public Guid SucursalId { get; set; }
-        public Guid CuentaId { get; set; }
-        [Required]
-        [MaxLength(200)]
-        public string Nombre { get; set; } = string.Empty;
-        [MaxLength(500)]
-        public string? Direccion { get; set; }
-        public decimal? Latitud { get; set; }
-        public decimal? Longitud { get; set; }
-        public int RadioMetros { get; set; } = 100;
-        public bool Activa { get; set; } = true;
-        public DateTimeOffset FechaCreacion { get; set; } = DateTimeOffset.UtcNow;
+    public Guid SucursalId { get; set; } = Guid.NewGuid();
+    public Guid CuentaId { get; set; }
+    public string Nombre { get; set; } = string.Empty;
+    public string? Direccion { get; set; }
+    public decimal? Latitud { get; set; }
+    public decimal? Longitud { get; set; }
+    public int RadioMetros { get; set; } = 50;
+    public bool Activa { get; set; } = true;
+    public DateTimeOffset FechaCreacion { get; set; } = DateTimeOffset.UtcNow;
 
-        public Cuenta? Cuenta { get; set; }
-    }
+    // 👇 NUEVOS CAMPOS FISCALES 👇
+    public bool UsaDatosFiscalesDeEmpresa { get; set; } = true;
+    public string? RFC { get; set; }
+    public string? RazonSocial { get; set; }
+    public string? RegimenFiscal { get; set; }
+    public string? CodigoPostalFiscal { get; set; }
+    public string? DireccionFiscal { get; set; }
+    public string? CorreoFacturacion { get; set; }
+
+    public Cuenta Cuenta { get; set; } = null!;
 }

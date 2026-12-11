@@ -1,3 +1,5 @@
+
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +51,16 @@ public class EmployeeController : ControllerBase
 
         var cuentaId = Guid.Parse(cuentaIdClaim);
 
+        // 👇 VALIDACIÓN DE LÍMITE DE EMPLEADOS 👇
+        var suscripcion = await _db.Suscripciones.FirstOrDefaultAsync(s => s.CuentaId == cuentaId && s.Estado == "Activa");
+        if (suscripcion != null && suscripcion.LimiteEmpleados > 0)
+        {
+            var empleadosActuales = await _db.Empleados.CountAsync(e => e.CuentaId == cuentaId && e.Estado == "Activo");
+            if (empleadosActuales >= suscripcion.LimiteEmpleados)
+                return BadRequest(new { mensaje = $"Has alcanzado el límite de {suscripcion.LimiteEmpleados} empleados de tu suscripción. Contacta a ventas para ampliar tu plan." });
+        }
+        // 👆 FIN DE LA VALIDACIÓN 👆
+
         if (!MetodosValidos.Contains(request.MetodoLecturaPreferido))
             return BadRequest(new { mensaje = $"Método inválido. Valores permitidos: {string.Join(", ", MetodosValidos)}" });
 
@@ -90,20 +102,20 @@ public class EmployeeController : ControllerBase
         if (metodosConRostro.Contains(request.MetodoLecturaPreferido) && string.IsNullOrEmpty(faceEmbeddingStr))
             return BadRequest(new { mensaje = $"El método {request.MetodoLecturaPreferido} requiere al menos una foto." });
 
-	var nuevoEmpleado = new Empleado
-	{
-	    CuentaId = cuentaId,
-	    NumeroEmpleado = request.NumeroEmpleado,
-	    NombreCompleto = request.NombreCompleto,
-	    PinRespaldo = request.PinRespaldo,
-	    MetodoLecturaPreferido = request.MetodoLecturaPreferido,
-	    FaceTemplateHash = faceEmbeddingStr,
-	    Estado = "Activo",
-	    SucursalId = request.SucursalId,
-	    AreaId = request.AreaId,
-	    PuestoId = request.PuestoId,
-	    SexoId = request.SexoId
-	};
+        var nuevoEmpleado = new Empleado
+        {
+            CuentaId = cuentaId,
+            NumeroEmpleado = request.NumeroEmpleado,
+            NombreCompleto = request.NombreCompleto,
+            PinRespaldo = request.PinRespaldo,
+            MetodoLecturaPreferido = request.MetodoLecturaPreferido,
+            FaceTemplateHash = faceEmbeddingStr,
+            Estado = "Activo",
+            SucursalId = request.SucursalId,
+            AreaId = request.AreaId,
+            PuestoId = request.PuestoId,
+            SexoId = request.SexoId
+        };
 
         try
         {
@@ -159,8 +171,8 @@ public class EmployeeController : ControllerBase
             nombre = nuevoEmpleado.NombreCompleto,
             metodoLectura = nuevoEmpleado.MetodoLecturaPreferido,
             tieneRostro = !string.IsNullOrEmpty(nuevoEmpleado.FaceTemplateHash),
-            acuseContenido = acuse,       // 👈 AGREGAR ESTA LÍNEA
-            acuerdoId = acuerdo.AcuerdoId // 👈 Y ESTA (opcional)
+            acuseContenido = acuse,
+            acuerdoId = acuerdo.AcuerdoId
         });
     }
 
