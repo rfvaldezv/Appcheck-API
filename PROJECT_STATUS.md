@@ -1134,3 +1134,42 @@ Sistema de control de asistencia (reloj checador) que usa el \*\*celular del emp
 2.  **Integración de CFDI:** Conectar con un PAC (Facturama, SW Sapien) para timbrar las facturas y enviarlas por correo.
 3.  **Generación de PDF/Excel del estado de cuenta:** Para enviar a los clientes.
 4.  **Conectar `CuentaId` dinámicamente:** Leer el ID de la empresa desde el token/sesión del usuario logueado (en lugar de hardcodearlo en el menú).
+
+
+## 📅 Actualización - Diciembre 2026 (Suscripciones por Sucursal y Finanzas)
+
+### ✅ Backend (AppCheck.API)
+- **Entidades de Finanzas:**
+  - `Concepto`: Catálogo de lo que se vende (global o por empresa).
+  - `SuscripcionDetalle`: Relación de conceptos contratados.
+  - `Cargo`: Registro de cargos mensuales generados por el corte.
+  - `Pago`: Registro de abonos de los clientes.
+- **Modificaciones Clave:**
+  - `Suscripcion.SucursalId` ahora es **obligatorio**. Toda suscripción se liga a una sucursal.
+  - `Suscripcion.TieneSimulador` (Add-on) para habilitar el módulo de simulación.
+- **Controladores:**
+  - `ConceptoController`: CRUD completo (crear, editar, eliminar).
+  - `FinanzasController`: CRUD de Suscripciones (con detalles), Pagos y Features.
+  - `FacturacionController`: Generación de corte mensual y facturación masiva.
+  - `EmployeeController`: Valida límite de empleados **por sucursal** (Alta y Edición con cambio de sucursal).
+  - `GeneradorController`: Valida que la empresa tenga el add-on del Simulador.
+  - `UsuarioController`: Jerarquía de roles (SuperAdmin, TenantAdmin, SucursalAdmin, RH).
+
+### ✅ Admin (appcheck_Admin)
+- **Pantallas Nuevas/Actualizadas:**
+  - `ConceptosScreen`: CRUD completo del catálogo.
+  - `SuscripcionesScreen`: Visualización de la suscripción por sucursal.
+  - `CuentaCorrienteScreen`: Registro de pagos.
+  - `CorteScreen`: Generación de cargos masivos.
+  - `EmpresasScreen`: Datos fiscales a nivel empresa y switch de facturación por sucursal.
+- **Menú Lateral:**
+  - Reestructurado con acordeones (`ExpansionTile`).
+  - Agrupación: Configuración, Capital Humano, Operación, Reportes, Finanzas.
+  - El módulo de Simulador solo aparece si la empresa tiene el add-on.
+
+### ⏳ Pendientes para la próxima sesión
+1.  **Armado de Suscripciones (Frontend):** Implementar el modal para seleccionar la sucursal y los conceptos del catálogo (el backend ya está listo).
+2.  **Edición de Empresas:** Verificar que los datos fiscales se guarden y se muestren correctamente al editar.
+3.  **Integración de CFDI:** Conectar con un PAC (Facturama, SW Sapien) para timbrar facturas y enviarlas por correo.
+4.  **Generación de PDF/Excel de Estados de Cuenta:** Para enviar a los clientes.
+5.  **Conexión dinámica de `CuentaId` y `SucursalId`:** Leerlos desde el token/sesión del usuario logueado, en lugar de hardcodearlos.
