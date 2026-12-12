@@ -330,6 +330,36 @@ public class EmployeeController : ControllerBase
         if (!MetodosValidos.Contains(request.MetodoLecturaPreferido))
             return BadRequest(new { mensaje = "Método de lectura inválido." });
 
+        // 👇 VALIDACIÓN DE LÍMITE AL CAMBIAR DE SUCURSAL 👇
+        if (empleado.SucursalId != request.SucursalId)
+        {
+            var suscripcionDestino = await _db.Suscripciones
+                .FirstOrDefaultAsync(s => s.CuentaId == cuentaId 
+                                       && s.SucursalId == request.SucursalId
+                                       && s.Estado == "Activa");
+
+            if (suscripcionDestino == null)
+            {
+                suscripcionDestino = await _db.Suscripciones
+                    .FirstOrDefaultAsync(s => s.CuentaId == cuentaId 
+                                           && s.SucursalId == null 
+                                           && s.Estado == "Activa");
+            }
+
+            if (suscripcionDestino != null && suscripcionDestino.LimiteEmpleados > 0)
+            {
+                var empleadosEnDestino = await _db.Empleados.CountAsync(e => 
+                    e.CuentaId == cuentaId && 
+                    e.SucursalId == request.SucursalId && 
+                    e.Estado == "Activo" &&
+                    e.EmpleadoId != empleadoId);
+
+                if (empleadosEnDestino >= suscripcionDestino.LimiteEmpleados)
+                    return BadRequest(new { mensaje = $"La sucursal destino ya alcanzó el límite de {suscripcionDestino.LimiteEmpleados} empleados." });
+            }
+        }
+        // 👆 FIN DE LA VALIDACIÓN 👆
+
         if (!string.IsNullOrWhiteSpace(request.PinRespaldo))
         {
             var parExiste = await _db.Empleados
@@ -344,15 +374,15 @@ public class EmployeeController : ControllerBase
 
         try
         {
-	    empleado.NumeroEmpleado = request.NumeroEmpleado;
-	    empleado.NombreCompleto = request.NombreCompleto;
-	    empleado.PinRespaldo = request.PinRespaldo;
-	    empleado.MetodoLecturaPreferido = request.MetodoLecturaPreferido;
-	    empleado.Estado = request.Estado;
-	    empleado.SucursalId = request.SucursalId;
-	    empleado.AreaId = request.AreaId;
-	    empleado.PuestoId = request.PuestoId;
-	    empleado.SexoId = request.SexoId;
+            empleado.NumeroEmpleado = request.NumeroEmpleado;
+            empleado.NombreCompleto = request.NombreCompleto;
+            empleado.PinRespaldo = request.PinRespaldo;
+            empleado.MetodoLecturaPreferido = request.MetodoLecturaPreferido;
+            empleado.Estado = request.Estado;
+            empleado.SucursalId = request.SucursalId;
+            empleado.AreaId = request.AreaId;
+            empleado.PuestoId = request.PuestoId;
+            empleado.SexoId = request.SexoId;
 
             if (request.FotosBase64 != null && request.FotosBase64.Count > 0)
             {
@@ -361,7 +391,7 @@ public class EmployeeController : ControllerBase
                 {
                     empleado.FaceTemplateHash = string.Join(",", embedding);
                 }
-            else
+                else
                 {
                     return BadRequest(new { mensaje = "No se pudo detectar el rostro en las fotos enviadas." });
                 }
@@ -373,7 +403,7 @@ public class EmployeeController : ControllerBase
             {
                 var asignacionActiva = await _db.EmpleadoTurnos
                     .FirstOrDefaultAsync(et => et.EmpleadoId == empleadoId && et.FechaFin == null);
-                
+
                 if (asignacionActiva != null) asignacionActiva.FechaFin = DateTime.UtcNow.AddDays(-1);
 
                 _db.EmpleadoTurnos.Add(new EmpleadoTurno

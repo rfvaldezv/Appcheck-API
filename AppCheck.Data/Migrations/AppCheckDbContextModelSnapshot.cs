@@ -193,7 +193,7 @@ namespace AppCheck.Data.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
 
-                    b.Property<Guid>("CuentaId")
+                    b.Property<Guid?>("CuentaId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Descripcion")
@@ -905,6 +905,9 @@ namespace AppCheck.Data.Migrations
                     b.Property<Guid>("PlanId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("SucursalId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("TieneSimulador")
                         .HasColumnType("bit");
 
@@ -913,6 +916,8 @@ namespace AppCheck.Data.Migrations
                     b.HasIndex("CuentaId");
 
                     b.HasIndex("PlanId");
+
+                    b.HasIndex("SucursalId");
 
                     b.ToTable("Suscripciones");
                 });
@@ -1179,9 +1184,7 @@ namespace AppCheck.Data.Migrations
                 {
                     b.HasOne("AppCheck.Data.Entities.Cuenta", "Cuenta")
                         .WithMany()
-                        .HasForeignKey("CuentaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("CuentaId");
 
                     b.Navigation("Cuenta");
                 });
@@ -1417,9 +1420,17 @@ namespace AppCheck.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("AppCheck.Data.Entities.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Cuenta");
 
                     b.Navigation("Plan");
+
+                    b.Navigation("Sucursal");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.SuscripcionDetalle", b =>
