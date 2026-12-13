@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using AppCheck.API.DTOs;
 using AppCheck.API.Services;
@@ -18,26 +16,31 @@ public class AuthController : ControllerBase
 {
     private readonly AppCheckDbContext _db;
     private readonly JwtService _jwtService;
-    private readonly IConfiguration _config;
 
-    public AuthController(AppCheckDbContext db, JwtService jwtService, IConfiguration config)
+    public AuthController(AppCheckDbContext db, JwtService jwtService)
     {
         _db = db;
         _jwtService = jwtService;
-        _config = config;
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequest request)
+    public async Task<IActionResult> Login([FromBody] LoginRequest req)
     {
+        // 👇 IMPORTANTE: Incluir Cuenta y Sucursal para que el token tenga los nombres 👇
         var usuario = await _db.Usuarios
-            .FirstOrDefaultAsync(u => u.Email == request.Email && u.Activo);
+            .Include(u => u.Cuenta)
+            .Include(u => u.Sucursal)
+            .FirstOrDefaultAsync(u => u.Email == req.Email && u.Activo);
 
-        if (usuario == null)
-            return Unauthorized(new { mensaje = "Credenciales inválidas." });
+        if (usuario == null) return Unauthorized(new { mensaje = "Credenciales incorrectas." });
 
-        if (usuario.PasswordHash != request.Password)
-            return Unauthorized(new { mensaje = "Credenciales inválidas." });
+        // Comparar con SHA256
+        using var sha256 = SHA256.Create();
+        var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(req.Password));
+        var hashIngresado = Convert.ToHexString(bytes);
+
+        if (usuario.PasswordHash != hashIngresado)
+            return Unauthorized(new { mensaje = "Credenciales incorrectas." });
 
         var token = _jwtService.GenerarToken(usuario);
 
@@ -51,7 +54,9 @@ public class AuthController : ControllerBase
                 usuario.Email,
                 usuario.Rol,
                 usuario.CuentaId,
-                usuario.SucursalId // 👈 NUEVO
+                Empresa = usuario.Cuenta?.NombreComercial ?? "AppCheck",
+                Sucursal = usuario.Sucursal?.Nombre ?? "Todas",
+                usuario.SucursalId
             }
         });
     }
@@ -84,11 +89,16 @@ public class AuthController : ControllerBase
             {
                 CuentaId = cuentaAppCheck.CuentaId,
                 Email = "admin@appcheck.com.mx",
-                PasswordHash = "Admin123!",
+                PasswordHash = "Admin123!", // 👈 Se hashea abajo
                 Nombre = "SuperAdmin AppCheck",
                 Rol = "SuperAdmin",
                 Activo = true
             };
+
+            using var sha256 = SHA256.Create();
+            var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes("Admin123!"));
+            admin.PasswordHash = Convert.ToHexString(bytes);
+
             _db.Usuarios.Add(admin);
             await _db.SaveChangesAsync();
         }
@@ -101,47 +111,5 @@ public class AuthController : ControllerBase
             email = admin.Email,
             password = "Admin123!"
         });
-    }
-
-    [HttpGet("test-token")]
-    [AllowAnonymous]
-    public IActionResult TestToken([FromQuery] string token)
-    {
-        try
-        {
-            var handler = new JwtSecurityTokenHandler();
-            var key = Encoding.UTF8.GetBytes(_config["Jwt:Key"]!);
-
-            var principal = handler.ValidateToken(token, new TokenValidationParameters
-            {
-                ValidateIssuer = true,
-                ValidateAudience = true,
-                ValidateLifetime = true,
-                ValidateIssuerSigningKey = true,
-                ValidIssuer = _config["Jwt:Issuer"],
-                ValidAudience = _config["Jwt:Audience"],
-                IssuerSigningKey = new SymmetricSecurityKey(key)
-            }, out var validatedToken);
-
-            return Ok(new
-            {
-                mensaje = "Token válido",
-                issuer = _config["Jwt:Issuer"],
-                audience = _config["Jwt:Audience"],
-                keyLength = _config["Jwt:Key"]!.Length,
-                claims = principal.Claims.Select(c => new { c.Type, c.Value })
-            });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new
-            {
-                mensaje = "Token inválido",
-                error = ex.Message,
-                issuer = _config["Jwt:Issuer"],
-                audience = _config["Jwt:Audience"],
-                keyLength = _config["Jwt:Key"]?.Length
-            });
-        }
     }
 }

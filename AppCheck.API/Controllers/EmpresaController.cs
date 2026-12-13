@@ -33,10 +33,12 @@ namespace AppCheck.API.Controllers
             }
             else if (string.Equals(rol, "Vendedor", StringComparison.OrdinalIgnoreCase))
             {
-                query = query.Where(c => c.VendedorId == cuentaId || c.VendedorId == null);
+                // Solo las empresas que él dio de alta
+                query = query.Where(c => c.VendedorId == cuentaId);
             }
             else
             {
+                // Solo su propia empresa
                 query = query.Where(c => c.CuentaId == cuentaId);
             }
 
@@ -49,6 +51,14 @@ namespace AppCheck.API.Controllers
                     c.TipoCuenta,
                     c.Estado,
                     c.VendedorId,
+                    // 👇 NUEVOS CAMPOS 👇
+                    c.RazonSocial,
+                    c.RegimenFiscal,
+                    c.CodigoPostalFiscal,
+                    c.DireccionFiscal,
+                    c.CorreoFacturacion,
+                    c.FacturacionPorSucursal,
+                    // 👆 FIN DE NUEVOS CAMPOS 👆
                     TotalSucursales = _db.Sucursales.Count(s => s.CuentaId == c.CuentaId && s.Activa)
                 })
                 .ToListAsync();
@@ -77,7 +87,14 @@ namespace AppCheck.API.Controllers
                 Estado = "Activa",
                 EsHolding = false,
                 VendedorId = rol == "Vendedor" ? vendedorId : req.VendedorId,
-                FechaCreacion = DateTimeOffset.UtcNow
+                FechaCreacion = DateTimeOffset.UtcNow,
+                // 👇 NUEVOS CAMPOS 👇
+                RazonSocial = req.RazonSocial,
+                RegimenFiscal = req.RegimenFiscal,
+                CodigoPostalFiscal = req.CodigoPostalFiscal,
+                DireccionFiscal = req.DireccionFiscal,
+                CorreoFacturacion = req.CorreoFacturacion,
+                FacturacionPorSucursal = req.FacturacionPorSucursal
             };
 
             _db.Cuentas.Add(nueva);
@@ -108,6 +125,15 @@ namespace AppCheck.API.Controllers
             empresa.RFC = req.RFC;
             empresa.TipoCuenta = req.TipoCuenta ?? empresa.TipoCuenta;
             empresa.VendedorId = req.VendedorId;
+            
+            // 👇 NUEVOS CAMPOS FISCALES 👇
+            empresa.RazonSocial = req.RazonSocial;
+            empresa.RegimenFiscal = req.RegimenFiscal;
+            empresa.CodigoPostalFiscal = req.CodigoPostalFiscal;
+            empresa.DireccionFiscal = req.DireccionFiscal;
+            empresa.CorreoFacturacion = req.CorreoFacturacion;
+            empresa.FacturacionPorSucursal = req.FacturacionPorSucursal;
+            // 👆 FIN DE NUEVOS CAMPOS 👆
 
             await _db.SaveChangesAsync();
             return Ok(new { mensaje = "Empresa actualizada correctamente." });
@@ -144,5 +170,12 @@ namespace AppCheck.API.Controllers
         public string? RFC { get; set; }
         public string? TipoCuenta { get; set; }
         public Guid? VendedorId { get; set; }
+        // 👇 NUEVOS CAMPOS 👇
+        public string? RazonSocial { get; set; }
+        public string? RegimenFiscal { get; set; }
+        public string? CodigoPostalFiscal { get; set; }
+        public string? DireccionFiscal { get; set; }
+        public string? CorreoFacturacion { get; set; }
+        public bool FacturacionPorSucursal { get; set; } = false;
     }
 }

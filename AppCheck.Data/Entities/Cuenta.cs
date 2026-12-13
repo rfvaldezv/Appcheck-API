@@ -20,4 +20,11 @@ public class Cuenta
     public ICollection<PuntoLectura> PuntosLectura { get; set; } = new List<PuntoLectura>();
 
     public bool EsHolding { get; set; } = false;
+
+    public string? RazonSocial { get; set; }
+    public string? RegimenFiscal { get; set; }
+    public string? CodigoPostalFiscal { get; set; }
+    public string? DireccionFiscal { get; set; }
+    public string? CorreoFacturacion { get; set; }
+    public bool FacturacionPorSucursal { get; set; } = false;
 }

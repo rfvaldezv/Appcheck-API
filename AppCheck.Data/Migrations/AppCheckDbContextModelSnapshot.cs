@@ -266,8 +266,17 @@ namespace AppCheck.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("CodigoPostalFiscal")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CorreoFacturacion")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid?>("CuentaPadreId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DireccionFiscal")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("EsHolding")
                         .HasColumnType("bit");
@@ -275,6 +284,9 @@ namespace AppCheck.Data.Migrations
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("FacturacionPorSucursal")
+                        .HasColumnType("bit");
 
                     b.Property<DateTimeOffset>("FechaCreacion")
                         .HasColumnType("datetimeoffset");
@@ -289,6 +301,12 @@ namespace AppCheck.Data.Migrations
 
                     b.Property<string>("RFC")
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("RazonSocial")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RegimenFiscal")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("SaldoActual")
                         .HasPrecision(18, 2)
@@ -630,11 +648,16 @@ namespace AppCheck.Data.Migrations
                     b.Property<string>("Referencia")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("SucursalId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("PagoId");
 
                     b.HasIndex("CuentaId");
 
                     b.HasIndex("FacturaId");
+
+                    b.HasIndex("SucursalId");
 
                     b.ToTable("Pagos");
                 });
@@ -1345,9 +1368,15 @@ namespace AppCheck.Data.Migrations
                         .WithMany()
                         .HasForeignKey("FacturaId");
 
+                    b.HasOne("AppCheck.Data.Entities.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalId");
+
                     b.Navigation("Cuenta");
 
                     b.Navigation("Factura");
+
+                    b.Navigation("Sucursal");
                 });
 
             modelBuilder.Entity("AppCheck.Data.Entities.Puesto", b =>
