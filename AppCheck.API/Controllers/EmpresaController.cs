@@ -51,13 +51,17 @@ namespace AppCheck.API.Controllers
                     c.TipoCuenta,
                     c.Estado,
                     c.VendedorId,
-                    // 👇 NUEVOS CAMPOS 👇
                     c.RazonSocial,
                     c.RegimenFiscal,
                     c.CodigoPostalFiscal,
                     c.DireccionFiscal,
                     c.CorreoFacturacion,
                     c.FacturacionPorSucursal,
+                    // 👇 NUEVOS CAMPOS 👇
+                    c.RegistroPatronal,
+                    c.LogotipoBase64,
+                    c.CredencialAltoCm,
+                    c.CredencialAnchoCm,
                     // 👆 FIN DE NUEVOS CAMPOS 👆
                     TotalSucursales = _db.Sucursales.Count(s => s.CuentaId == c.CuentaId && s.Activa)
                 })

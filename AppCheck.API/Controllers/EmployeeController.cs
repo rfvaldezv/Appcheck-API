@@ -209,7 +209,7 @@ public class EmployeeController : ControllerBase
         });
     }
 
-    [HttpGet]
+        [HttpGet]
     public async Task<IActionResult> ListarEmpleados()
     {
         var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
@@ -222,7 +222,6 @@ public class EmployeeController : ControllerBase
 
         if (rol != "SuperAdmin") query = query.Where(e => e.CuentaId == cuentaId);
 
-        // 1. Traer los datos base de los empleados
         // 1. Traer los datos base de los empleados
         var empleadosBase = await query
             .Select(e => new
@@ -242,7 +241,8 @@ public class EmployeeController : ControllerBase
                 SexoId = e.SexoId,
                 Sexo = e.Sexo != null ? e.Sexo.Nombre : null,
                 SucursalId = e.SucursalId,
-                Sucursal = e.Sucursal != null ? e.Sucursal.Nombre : null
+                Sucursal = e.Sucursal != null ? e.Sucursal.Nombre : null,
+                e.CURP // 👈 NUEVO: Agregar CURP
             })
             .ToListAsync();
 
@@ -275,6 +275,7 @@ public class EmployeeController : ControllerBase
             e.Sexo,
             e.SucursalId,
             e.Sucursal,
+            e.CURP, // 👈 NUEVO: Agregar CURP
             TurnoId = turnosDict.ContainsKey(e.EmpleadoId) ? turnosDict[e.EmpleadoId].TurnoId : (Guid?)null,
             TurnoNombre = turnosDict.ContainsKey(e.EmpleadoId) ? turnosDict[e.EmpleadoId].TurnoNombre : null
         }).ToList();
