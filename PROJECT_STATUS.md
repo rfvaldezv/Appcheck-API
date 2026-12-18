@@ -1173,3 +1173,32 @@ Sistema de control de asistencia (reloj checador) que usa el \*\*celular del emp
 3.  **Integración de CFDI:** Conectar con un PAC (Facturama, SW Sapien) para timbrar facturas y enviarlas por correo.
 4.  **Generación de PDF/Excel de Estados de Cuenta:** Para enviar a los clientes.
 5.  **Conexión dinámica de `CuentaId` y `SucursalId`:** Leerlos desde el token/sesión del usuario logueado, en lugar de hardcodearlos.
+
+
+## 📅 Actualización - Diciembre 2026 (Cierre de Sesión)
+
+### ✅ Backend (AppCheck.API)
+- **Autenticación:**
+  - `AuthController` y `JwtService` corregidos para usar SHA256 y incluir `UsuarioId`, `CuentaId`, `Rol`, `Empresa` y `Sucursal` en el token.
+  - Login estable con contraseñas hasheadas.
+- **Finanzas:**
+  - `FinanzasController`: Edición de suscripción corregida (sin error de concurrencia).
+  - Cuenta Corriente y Corte con endpoints actualizados para Empresa y Sucursal.
+- **Usuarios:**
+  - `UsuarioController`: Roles globales (SuperAdmin/Vendedor) con filtros por empresa.
+  - Validación de permisos para creación de usuarios.
+- **Empresas:**
+  - `EmpresaController`: Asignación automática de `VendedorId` al crear empresas (para Vendedores).
+
+### ✅ Admin (appcheck_Admin)
+- **Suscripciones:** Edición corregida (envía `PlanId`, `SucursalId` y `CuentaId`).
+- **Cuenta Corriente:** Dropdowns de Empresa y Sucursal para SuperAdmin/Vendedor.
+- **Corte:** Dropdowns de Empresa y Sucursal para SuperAdmin/Vendedor.
+- **Usuarios:** Roles globales y filtros por empresa.
+- **Contexto Global:** Guardado en `SharedPreferences` y mostrado en el `AppBar`.
+
+### ⏳ Pendientes para la próxima sesión
+1.  **Probar flujo completo:** Vendedor crea empresa, asigna usuarios, arma suscripciones, registra pagos y genera corte.
+2.  **Validar datos fiscales:** Asegurar que se guarden y muestren correctamente en Empresas y Sucursales.
+3.  **Módulo de Facturación (CFDI):** Integrar timbrado y envío por correo.
+4.  **Generación de PDF/Excel de Estados de Cuenta.**

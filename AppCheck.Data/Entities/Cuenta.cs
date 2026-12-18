@@ -27,4 +27,11 @@ public class Cuenta
     public string? DireccionFiscal { get; set; }
     public string? CorreoFacturacion { get; set; }
     public bool FacturacionPorSucursal { get; set; } = false;
+
+    // 👇 NUEVOS CAMPOS PARA EMPRESAS 👇
+    public string? RegistroPatronal { get; set; }
+    public string? LogotipoBase64 { get; set; } // Imagen en Base64
+    public decimal? CredencialAltoCm { get; set; } // Alto en centímetros
+    public decimal? CredencialAnchoCm { get; set; } // Ancho en centímetros
+    // 👆 FIN DE NUEVOS CAMPOS 👆
 }

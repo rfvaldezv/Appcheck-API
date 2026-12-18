@@ -566,7 +566,7 @@ public class ChecadaController : ControllerBase
     {
         // Validar rol manualmente (el claim se llama "Rol", no ClaimTypes.Role)
         var rol = User.FindFirst("Rol")?.Value;
-        if (rol != "SuperAdmin" && rol != "TenantAdmin")
+        if (rol != "SuperAdmin" && rol != "TenantAdmin" && rol != "Vendedor" && rol != "SucursalAdmin")
             return Forbid();
 
         var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
@@ -658,7 +658,7 @@ public class ChecadaController : ControllerBase
     public async Task<IActionResult> CrearChecadaManual([FromBody] CrearChecadaRequest request)
     {
         var rol = User.FindFirst("Rol")?.Value;
-        if (rol != "SuperAdmin" && rol != "TenantAdmin")
+        if (rol != "SuperAdmin" && rol != "TenantAdmin" && rol != "Vendedor" && rol != "SucursalAdmin")
             return Forbid();
 
         var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
@@ -690,7 +690,7 @@ public class ChecadaController : ControllerBase
         var nuevoRegistro = new RegistroJornada
         {
             EmpleadoId = empleado.EmpleadoId,
-            PuntoLecturaId = null, // Manual, sin kiosko
+            PuntoLecturaId = null,
             TipoChecada = request.TipoChecada,
             TimestampServidor = request.TimestampServidor,
             TimestampLocal = request.TimestampServidor,
@@ -749,7 +749,7 @@ public class ChecadaController : ControllerBase
     public async Task<IActionResult> EliminarChecada(Guid registroId, [FromQuery] string? motivo)
     {
         var rol = User.FindFirst("Rol")?.Value;
-        if (rol != "SuperAdmin" && rol != "TenantAdmin")
+        if (rol != "SuperAdmin" && rol != "TenantAdmin" && rol != "Vendedor" && rol != "SucursalAdmin")
             return Forbid();
 
         var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;

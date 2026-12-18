@@ -272,6 +272,12 @@ namespace AppCheck.Data.Migrations
                     b.Property<string>("CorreoFacturacion")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("CredencialAltoCm")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CredencialAnchoCm")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<Guid?>("CuentaPadreId")
                         .HasColumnType("uniqueidentifier");
 
@@ -291,6 +297,9 @@ namespace AppCheck.Data.Migrations
                     b.Property<DateTimeOffset>("FechaCreacion")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("LogotipoBase64")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("ModoConfianza")
                         .HasColumnType("bit");
 
@@ -306,6 +315,9 @@ namespace AppCheck.Data.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RegimenFiscal")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RegistroPatronal")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("SaldoActual")
@@ -368,6 +380,9 @@ namespace AppCheck.Data.Migrations
 
                     b.Property<Guid?>("AreaId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CURP")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("CuentaId")
                         .HasColumnType("uniqueidentifier");

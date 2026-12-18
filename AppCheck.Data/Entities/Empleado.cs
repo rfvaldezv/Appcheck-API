@@ -27,4 +27,6 @@ public class Empleado
     public ICollection<AcuerdoFirmado> AcuerdosFirmados { get; set; } = new List<AcuerdoFirmado>();
     public ICollection<Vacacion> Vacaciones { get; set; } = new List<Vacacion>();
     public ICollection<Incidencia> Incidencias { get; set; } = new List<Incidencia>();
+
+    public string? CURP { get; set; } // 👈 NUEVO CAMPO
 }

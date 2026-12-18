@@ -1,5 +1,3 @@
-
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +38,7 @@ public class EmployeeController : ControllerBase
         public Guid? PuestoId { get; set; }
         public Guid? SexoId { get; set; }
         public List<string> FotosBase64 { get; set; } = new List<string>();
+        public string? CURP { get; set; }
     }
 
     [HttpPost]
@@ -114,7 +113,8 @@ public class EmployeeController : ControllerBase
             SucursalId = request.SucursalId,
             AreaId = request.AreaId,
             PuestoId = request.PuestoId,
-            SexoId = request.SexoId
+            SexoId = request.SexoId,
+            CURP = request.CURP // 👈 AQUÍ VA LA COMA (si hay más campos después, pon la coma)
         };
 
         try
@@ -314,6 +314,7 @@ public class EmployeeController : ControllerBase
         public Guid? AreaId { get; set; }
         public Guid? PuestoId { get; set; }
         public Guid? SexoId { get; set; }
+        public string? CURP { get; set; }
     }
 
     [HttpPut("{empleadoId}")]
@@ -383,6 +384,7 @@ public class EmployeeController : ControllerBase
             empleado.AreaId = request.AreaId;
             empleado.PuestoId = request.PuestoId;
             empleado.SexoId = request.SexoId;
+	    empleado.CURP = request.CURP; // 👈 NUEVO
 
             if (request.FotosBase64 != null && request.FotosBase64.Count > 0)
             {
