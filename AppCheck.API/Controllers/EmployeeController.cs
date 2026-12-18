@@ -37,26 +37,59 @@ public class EmployeeController : ControllerBase
         public Guid? AreaId { get; set; }
         public Guid? PuestoId { get; set; }
         public Guid? SexoId { get; set; }
-        public List<string> FotosBase64 { get; set; } = new List<string>();
         public string? CURP { get; set; }
+        public List<string> FotosBase64 { get; set; } = new List<string>();
+        public Guid? CuentaId { get; set; } // 👈 NUEVO: Para SuperAdmin/Vendedor
     }
 
     [HttpPost]
     public async Task<IActionResult> AltaEmpleado([FromBody] AltaEmpleadoRequest request)
     {
+        var rol = User.FindFirst("Rol")?.Value;
         var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
         if (string.IsNullOrEmpty(cuentaIdClaim))
             return Unauthorized(new { mensaje = "Token inválido o sin cuenta asociada." });
 
-        var cuentaId = Guid.Parse(cuentaIdClaim);
-
-        // 👇 VALIDACIÓN DE LÍMITE DE EMPLEADOS 👇
-        var suscripcion = await _db.Suscripciones.FirstOrDefaultAsync(s => s.CuentaId == cuentaId && s.Estado == "Activa");
-        if (suscripcion != null && suscripcion.LimiteEmpleados > 0)
+        Guid cuentaId;
+        
+        // 👇 SuperAdmin y Vendedor deben enviar la CuentaId en el request 👇
+        if (rol == "SuperAdmin" || rol == "Vendedor")
         {
-            var empleadosActuales = await _db.Empleados.CountAsync(e => e.CuentaId == cuentaId && e.Estado == "Activo");
-            if (empleadosActuales >= suscripcion.LimiteEmpleados)
-                return BadRequest(new { mensaje = $"Has alcanzado el límite de {suscripcion.LimiteEmpleados} empleados de tu suscripción. Contacta a ventas para ampliar tu plan." });
+            if (!request.CuentaId.HasValue)
+                return BadRequest(new { mensaje = "Debes seleccionar una empresa." });
+            cuentaId = request.CuentaId.Value;
+        }
+        else
+        {
+            cuentaId = Guid.Parse(cuentaIdClaim);
+        }
+
+        // 👇 VALIDACIÓN DE LÍMITE DE EMPLEADOS (por sucursal) 👇
+        if (request.SucursalId.HasValue)
+        {
+            var suscripcion = await _db.Suscripciones
+                .FirstOrDefaultAsync(s => s.CuentaId == cuentaId 
+                                       && s.SucursalId == request.SucursalId.Value
+                                       && s.Estado == "Activa");
+
+            if (suscripcion == null)
+            {
+                suscripcion = await _db.Suscripciones
+                    .FirstOrDefaultAsync(s => s.CuentaId == cuentaId 
+                                           && s.SucursalId == null 
+                                           && s.Estado == "Activa");
+            }
+
+            if (suscripcion != null && suscripcion.LimiteEmpleados > 0)
+            {
+                var empleadosActuales = await _db.Empleados.CountAsync(e => 
+                    e.CuentaId == cuentaId && 
+                    e.SucursalId == request.SucursalId.Value && 
+                    e.Estado == "Activo");
+                
+                if (empleadosActuales >= suscripcion.LimiteEmpleados)
+                    return BadRequest(new { mensaje = $"Has alcanzado el límite de {suscripcion.LimiteEmpleados} empleados para esta sucursal." });
+            }
         }
         // 👆 FIN DE LA VALIDACIÓN 👆
 
@@ -114,7 +147,7 @@ public class EmployeeController : ControllerBase
             AreaId = request.AreaId,
             PuestoId = request.PuestoId,
             SexoId = request.SexoId,
-            CURP = request.CURP // 👈 AQUÍ VA LA COMA (si hay más campos después, pon la coma)
+            CURP = request.CURP
         };
 
         try
@@ -320,11 +353,22 @@ public class EmployeeController : ControllerBase
     [HttpPut("{empleadoId}")]
     public async Task<IActionResult> EditarEmpleado(Guid empleadoId, [FromBody] EditarEmpleadoRequest request)
     {
+        var rol = User.FindFirst("Rol")?.Value;
         var cuentaIdClaim = User.FindFirst("CuentaId")?.Value;
         if (string.IsNullOrEmpty(cuentaIdClaim)) return Unauthorized();
 
         var cuentaId = Guid.Parse(cuentaIdClaim);
-        var empleado = await _db.Empleados.FirstOrDefaultAsync(e => e.EmpleadoId == empleadoId && e.CuentaId == cuentaId);
+        
+        // 👇 SuperAdmin y Vendedor pueden editar empleados de cualquier cuenta 👇
+        Empleado? empleado;
+        if (rol == "SuperAdmin" || rol == "Vendedor")
+        {
+            empleado = await _db.Empleados.FirstOrDefaultAsync(e => e.EmpleadoId == empleadoId);
+        }
+        else
+        {
+            empleado = await _db.Empleados.FirstOrDefaultAsync(e => e.EmpleadoId == empleadoId && e.CuentaId == cuentaId);
+        }
 
         if (empleado == null) return NotFound(new { mensaje = "Empleado no encontrado en tu cuenta." });
 
@@ -335,14 +379,14 @@ public class EmployeeController : ControllerBase
         if (empleado.SucursalId != request.SucursalId)
         {
             var suscripcionDestino = await _db.Suscripciones
-                .FirstOrDefaultAsync(s => s.CuentaId == cuentaId 
+                .FirstOrDefaultAsync(s => s.CuentaId == empleado.CuentaId 
                                        && s.SucursalId == request.SucursalId
                                        && s.Estado == "Activa");
 
             if (suscripcionDestino == null)
             {
                 suscripcionDestino = await _db.Suscripciones
-                    .FirstOrDefaultAsync(s => s.CuentaId == cuentaId 
+                    .FirstOrDefaultAsync(s => s.CuentaId == empleado.CuentaId 
                                            && s.SucursalId == null 
                                            && s.Estado == "Activa");
             }
@@ -350,7 +394,7 @@ public class EmployeeController : ControllerBase
             if (suscripcionDestino != null && suscripcionDestino.LimiteEmpleados > 0)
             {
                 var empleadosEnDestino = await _db.Empleados.CountAsync(e => 
-                    e.CuentaId == cuentaId && 
+                    e.CuentaId == empleado.CuentaId && 
                     e.SucursalId == request.SucursalId && 
                     e.Estado == "Activo" &&
                     e.EmpleadoId != empleadoId);
@@ -384,7 +428,7 @@ public class EmployeeController : ControllerBase
             empleado.AreaId = request.AreaId;
             empleado.PuestoId = request.PuestoId;
             empleado.SexoId = request.SexoId;
-	    empleado.CURP = request.CURP; // 👈 NUEVO
+            empleado.CURP = request.CURP;
 
             if (request.FotosBase64 != null && request.FotosBase64.Count > 0)
             {
